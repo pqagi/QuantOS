@@ -49,4 +49,8 @@ re-provision, not a restore.
 
 ## Licence
 
-To be set by the author before public release. See LICENSE.
+Status: in active development. Licensed under the PolyForm
+Noncommercial License 1.0.0 (see LICENSE): use and replication are
+welcome for noncommercial purposes; commercial use requires the
+author's permission. The full QuantOS licence is being designed and
+will supersede this one for future versions.
