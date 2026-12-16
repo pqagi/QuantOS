@@ -47,6 +47,12 @@ from the server-variations project: VPS/mini VM, AWS and GCE variations,
 and a custom spot instance orchestrator. Losing a host is a
 re-provision, not a restore.
 
+## Server side
+
+The server-side setup is still in development and is not ready for
+use yet. We are working on it, and this section will be updated when
+it is ready to share.
+
 ## Licence
 
 Status: in active development. Licensed under the PolyForm
