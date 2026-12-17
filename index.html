@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuantOS One — Play &amp; QoS</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f4f4f2; color: #1c1c1c;
+    display: flex; justify-content: center;
+    min-height: 100vh;
+  }
+  .phone {
+    width: 100%; max-width: 430px;
+    background: #fff;
+    border-left: 2px solid #1c1c1c; border-right: 2px solid #1c1c1c;
+    display: flex; flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    border-bottom: 2px solid #1c1c1c;
+    text-align: center;
+    padding: 18px 10px 12px;
+  }
+  header .one { font-size: 20px; letter-spacing: 6px; }
+  header .play { font-size: 44px; font-weight: 600; letter-spacing: 2px; margin-top: 2px; }
+  .status {
+    display: flex; align-items: stretch;
+    border-bottom: 2px solid #1c1c1c;
+    font-size: 14px; letter-spacing: 1px;
+  }
+  .status .state {
+    flex: 1; display: flex; align-items: center; gap: 7px;
+    padding: 9px 10px; opacity: .38;
+  }
+  .status .state.on { opacity: 1; font-weight: 600; }
+  .status .dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #1c1c1c; flex: none; }
+  .dot.red { background: #d23b2e; }
+  .dot.green { background: #43b02a; }
+  .status .sep { align-self: center; font-size: 16px; opacity: .5; }
+  .status .script {
+    display: flex; align-items: center;
+    border-left: 2px solid #1c1c1c;
+    padding: 9px 12px; letter-spacing: 1px;
+  }
+  main { padding: 18px 14px 26px; flex: 1; }
+  .panel {
+    position: relative;
+    border: 2px solid #1c1c1c; border-radius: 14px;
+    padding: 20px 16px 22px;
+    margin-top: 10px;
+  }
+  .panel::before {
+    content: ""; position: absolute; top: -11px; left: 50%;
+    width: 18px; height: 18px; background: #fff;
+    border-left: 2px solid #1c1c1c; border-top: 2px solid #1c1c1c;
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .panel h2 {
+    text-align: center; font-size: 30px; font-weight: 600;
+    letter-spacing: 4px; padding-bottom: 10px;
+    border-bottom: 1px solid #1c1c1c;
+  }
+  .log {
+    border-left: 2px solid #1c1c1c; border-right: 2px solid #1c1c1c;
+    border-bottom: 1px solid #1c1c1c;
+    padding: 10px 12px; margin-top: 12px;
+    font-size: 19px; line-height: 1.5; letter-spacing: 1px;
+    min-height: 118px;
+  }
+  .log .ver { color: #333; }
+  .tested {
+    margin-top: 20px; font-size: 21px; line-height: 1.45; letter-spacing: 1px;
+  }
+  .install {
+    display: block; text-align: center;
+    margin-top: 14px; padding: 8px 0 4px;
+    font-size: 32px; letter-spacing: 3px; color: #1c1c1c;
+    text-decoration: none;
+  }
+  .install:active { background: #f0efe9; }
+  .links { margin-top: 18px; text-align: center; font-size: 14px; }
+  .links a { color: #1c1c1c; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="one">QUANTOS ONE</div>
+    <div class="play">PLAY &amp; QOS</div>
+  </header>
+
+  <div class="status">
+    <div class="state on" id="state-off"><span>NOT ACTIVE</span><span class="dot red"></span></div>
+    <div class="sep">/</div>
+    <div class="state" id="state-on"><span>ACTIVE</span><span class="dot green"></span></div>
+    <div class="script">L SCRIPT</div>
+  </div>
+
+  <main>
+    <section class="panel">
+      <h2>INSTALL</h2>
+      <div class="log">
+        <div>LOG</div>
+        <div class="ver">VER 0.0.1 — AndroidMonkey, master loader</div>
+        <div class="ver">VER…</div>
+      </div>
+      <p class="tested">TESTED ON<br>ANDROID:<br>TAMPERMONKEY</p>
+      <a class="install" href="/UserScript/AndroidMonkey.js">[INSTALL]</a>
+    </section>
+    <p class="links"><a href="/url.html">URL builder</a> · <a href="/Friends/PQ/Mood/Images/image-naming.md">Image naming (experiment)</a></p>
+  </main>
+</div>
+
+<script>
+  // The status strip reads NOT ACTIVE until the user script itself
+  // marks the page: AndroidMonkey sets window.__qosActive when it runs.
+  (function () {
+    function refresh() {
+      var active = !!window.__qosActive;
+      document.getElementById('state-on').classList.toggle('on', active);
+      document.getElementById('state-off').classList.toggle('on', !active);
+    }
+    refresh();
+    setTimeout(refresh, 600);
+    setTimeout(refresh, 1800);
+  })();
+</script>
+</body>
+</html>
