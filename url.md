@@ -11,13 +11,19 @@ server — content carries its own markup.
 ## 1. The URL
 
 ```
-https://quantos.one/ht+{base62}/he+{base62}/bo+{base62}/fo+{base62}/base.html
+https://quantos.one/ht_{base62}/he_{base62}/bo_{base62}/fo_{base62}/base.html
 ```
 
 - Four segments, always in this order: `ht`, `he`, `bo`, `fo`.
+- The separator after each key is `_`. The original separator `+` is
+  still accepted, so links published earlier keep working; `_` is
+  canonical because some chat and social linkifiers end a link at
+  `+`, which truncates a shared URL at its first segment, while `_`
+  survives. The base62 alphabet contains neither character, so a
+  separator can never be confused with segment content.
 - The path must end in `/base.html`.
 - Any other path shape is a 404.
-- The pipe variant (`pipe+{base62}.html`) is a separate shape and is not
+- The pipe variant (`pipe_{base62}.html`) is a separate shape and is not
   served by the adapter.
 
 ## 2. base62
@@ -113,7 +119,7 @@ Segments:
 URL:
 
 ```
-https://quantos.one/ht+4pXJdudELnQRiprVp88qK1wM6zDEL7/he+81oHtOftcq010m0aV6Z8yZzeJWBhVJJZZJzNK7SxymoQYf/bo+Jwng8PY6TUcNNj8hQvJ6OiD2cY07uEn/fo+8Dt/base.html
+https://quantos.one/ht_4pXJdudELnQRiprVp88qK1wM6zDEL7/he_81oHtOftcq010m0aV6Z8yZzeJWBhVJJZZJzNK7SxymoQYf/bo_Jwng8PY6TUcNNj8hQvJ6OiD2cY07uEn/fo_8Dt/base.html
 ```
 
 Page returned:
