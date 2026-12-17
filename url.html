@@ -22,6 +22,7 @@
   .err { color: #f66; font-size: 12px; min-height: 14px; }
   .warn { color: #fc6; font-size: 12px; min-height: 14px; }
   h3 { font-size: 13px; letter-spacing: .08em; margin: 18px 0 6px; }
+  #stage { width: 100vw; height: 50vh; border: 0; display: block; margin-left: -16px; background: #000; }
   button { background: #eee; color: #111; border: 0; border-radius: 4px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
 </style>
 </head>
@@ -38,6 +39,9 @@ in this page; same inputs give the same outputs.</p>
 
 <h3>COMPOSED URL</h3>
 <div class="out" id="url"></div>
+
+<h3>PREVIEW — THE URL, LIVE IN THE FRAME</h3>
+<iframe id="stage" title="Live preview of the composed URL"></iframe>
 
 <h3>REVERSE — PASTE A URL, DECODE IT BACK INTO THE FIELDS</h3>
 <textarea id="inurl" placeholder="https://quantos.one/ht+.../he+.../bo+.../fo+.../base.html"></textarea>
@@ -211,9 +215,29 @@ function pageRefreshOutputs() {
     document.getElementById(seg + "-b62").textContent = payloads[seg];
   });
   document.getElementById("preview").textContent = ok ? JSON.stringify(page, null, 2) : "(fix the field errors above)";
-  document.getElementById("url").textContent = ok
+  var composed = ok
     ? BASE + SEGMENTS.map(function (s) { return s + "+" + payloads[s]; }).join("/") + "/base.html"
-    : "—";
+    : "";
+  document.getElementById("url").textContent = ok ? composed : "—";
+  stageScheduleLoad(composed);
+}
+
+/* fn: points the preview frame at the composed URL, debounced so typing
+   does not reload the frame on every keystroke; an unchanged URL is not
+   reloaded. Input: the composed URL string ("" clears the frame).
+   Output: none; side effect is the frame's src, set ~600ms after the
+   last refresh. */
+var stageTimer = null;
+var stageLoaded = "";
+function stageScheduleLoad(url) {
+  if (stageTimer) clearTimeout(stageTimer);
+  if (!url) { stageLoaded = ""; document.getElementById("stage").removeAttribute("src"); return; }
+  stageTimer = setTimeout(function () {
+    if (url !== stageLoaded) {
+      stageLoaded = url;
+      document.getElementById("stage").src = url;
+    }
+  }, 600);
 }
 
 document.addEventListener("input", pageRefreshOutputs);
