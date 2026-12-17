@@ -17,6 +17,10 @@ The test we used while drafting this: would a six-year-old understand
 the word? A sixteen-year-old understands everything the six-year-old
 does, so the younger reading wins. Plain words: home, path, house, tree.
 
+What the industry words actually mean is recorded separately, so the
+plain names can be checked against them:
+[industry-names.md](industry-names.md).
+
 ## A name must carry a function
 
 Naming only what a thing *is* is not enough — a house, on its own, does
