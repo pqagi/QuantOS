@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qOS url.html — the file that builds QuantOS URLs</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.sub { color: #999; font-size: 13px; margin: 0 0 16px; }
+  .seg { border: 1px solid #444; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #1a1a1a; }
+  .seg h2 { font-size: 14px; margin: 0 0 8px; letter-spacing: .08em; }
+  .seg.ht { background: #161616; border-style: dashed; }
+  label { display: block; font-size: 11px; color: #aaa; letter-spacing: .06em; margin: 8px 0 2px; }
+  textarea, input[type=text] { width: 100%; box-sizing: border-box; background: #000; color: #eee;
+    border: 1px solid #555; border-radius: 4px; padding: 6px; font-family: ui-monospace, monospace; font-size: 12px; }
+  textarea { min-height: 44px; }
+  textarea.big { min-height: 110px; }
+  textarea.small { min-height: 26px; }
+  .out { background: #000; border: 1px dashed #555; border-radius: 4px; padding: 6px;
+    font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; white-space: pre-wrap; }
+  .err { color: #f66; font-size: 12px; min-height: 14px; }
+  .warn { color: #fc6; font-size: 12px; min-height: 14px; }
+  h3 { font-size: 13px; letter-spacing: .08em; margin: 18px 0 6px; }
+  button { background: #eee; color: #111; border: 0; border-radius: 4px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>qOS url.html</h1>
+<p class="sub">The file that builds QuantOS URLs. Three content fields — head, body, footer —
+are generated and edited one at a time; ht is attributes only. Everything runs locally
+in this page; same inputs give the same outputs.</p>
+
+<div id="segments"></div>
+
+<h3>PAGE-OBJECT (JSON)</h3>
+<div class="out" id="preview"></div>
+
+<h3>COMPOSED URL</h3>
+<div class="out" id="url"></div>
+
+<h3>REVERSE — PASTE A URL, DECODE IT BACK INTO THE FIELDS</h3>
+<textarea id="inurl" placeholder="https://quantos.one/ht+.../he+.../bo+.../fo+.../base.html"></textarea>
+<div style="margin-top:8px"><button type="button" id="decode">Decode into fields</button></div>
+<div class="err" id="inerr"></div>
+
+<script>
+"use strict";
+var SEGMENTS = ["ht", "he", "bo", "fo"];
+var CONTENT = ["he", "bo", "fo"];
+var BASE = "https://quantos.one/";
+
+var B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+/* fn: encodes one segment object as a base62 payload (SPEC rule 4).
+   UTF-8 safe: TextEncoder bytes, read as a big-endian unsigned big integer
+   (BigInt), written in base62 digits; each leading 0x00 byte becomes one
+   leading '0', so the encoding is exactly reversible. Same base62 alphabet
+   as the part tokens. */
+function segmentEncodePayload(obj) {
+  var bytes = new TextEncoder().encode(JSON.stringify(obj));
+  var zeros = 0;
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+  var n = 0n;
+  bytes.forEach(function (b) { n = (n << 8n) + BigInt(b); });
+  var digits = "";
+  while (n > 0n) { digits = B62[Number(n % 62n)] + digits; n = n / 62n; }
+  return "0".repeat(zeros) + digits;
+}
+
+/* fn: decodes one base62 payload back into a segment object (SPEC rule 6). */
+function payloadDecodeSegment(payload) {
+  var zeros = 0;
+  while (zeros < payload.length && payload[zeros] === "0") zeros++;
+  var n = 0n;
+  for (var i = 0; i < payload.length; i++) {
+    var v = B62.indexOf(payload[i]);
+    if (v < 0) throw new Error("invalid base62 character: " + payload[i]);
+    n = n * 62n + BigInt(v);
+  }
+  var body = [];
+  while (n > 0n) { body.unshift(Number(n & 255n)); n = n >> 8n; }
+  var bytes = new Uint8Array(zeros + body.length);
+  bytes.set(body, zeros);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+/* Builds the panels: one compact attributes panel for ht on top, then the
+   three content fields (he, bo, fo), each with its own sub-fields. */
+var host = document.getElementById("segments");
+
+var htDiv = document.createElement("div");
+htDiv.className = "seg ht";
+htDiv.innerHTML =
+  "<h2>HT — ATTRIBUTES ONLY</h2>" +
+  "<label>attrs for the &lt;html&gt; tag (JSON object)</label>" +
+  "<textarea class='small' id='ht-attrs' placeholder='{}'></textarea>" +
+  "<label>segment payload (base62)</label><div class='out' id='ht-b62'></div>" +
+  "<div class='err' id='ht-err'></div><div class='warn' id='ht-warn'></div>";
+host.appendChild(htDiv);
+
+CONTENT.forEach(function (seg) {
+  var div = document.createElement("div");
+  div.className = "seg";
+  var html = "<h2>" + seg.toUpperCase() + "</h2>";
+  html += "<label>attrs (JSON object)</label><textarea id='" + seg + "-attrs' placeholder='{}'></textarea>";
+  if (seg === "he") {
+    html += "<label>title</label><input type='text' id='he-title'>";
+    html += "<label>metas (JSON array of attribute objects)</label><textarea id='he-metas' placeholder='[]'></textarea>";
+  }
+  html += "<label>html</label><textarea class='big' id='" + seg + "-html'></textarea>";
+  html += "<label>css (one string)</label><textarea id='" + seg + "-css'></textarea>";
+  html += "<label>js (one string)</label><textarea id='" + seg + "-js'></textarea>";
+  html += "<label>extra block keys (JSON object, merged after the fields above)</label><textarea id='" + seg + "-extra' placeholder='{}'></textarea>";
+  html += "<label>segment payload (base62)</label><div class='out' id='" + seg + "-b62'></div>";
+  html += "<div class='err' id='" + seg + "-err'></div>";
+  div.innerHTML = html;
+  host.appendChild(div);
+});
+
+function field(id) { return document.getElementById(id).value; }
+
+/* fn: reads the ht panel: the segment object is {} or {"attrs": {...}}. */
+function htReadFields() {
+  var err = "";
+  var obj = {};
+  var text = field("ht-attrs").trim();
+  if (text) {
+    try { obj.attrs = JSON.parse(text); } catch (e) { err = "attrs: " + e.message; }
+  }
+  document.getElementById("ht-err").textContent = err;
+  return err ? null : obj;
+}
+
+/* fn: reads one content segment's fields into its segment object, in fixed
+   key order: attrs, title, metas, html, css, js, then extra block keys. */
+function segmentReadFields(seg) {
+  var obj = {};
+  var err = "";
+  var attrsText = field(seg + "-attrs").trim();
+  if (attrsText) {
+    try { obj.attrs = JSON.parse(attrsText); } catch (e) { err = "attrs: " + e.message; }
+  }
+  if (seg === "he") {
+    var title = field("he-title");
+    if (title) obj.title = title;
+    var metasText = field("he-metas").trim();
+    if (metasText) {
+      try { obj.metas = JSON.parse(metasText); } catch (e) { err = "metas: " + e.message; }
+    }
+  }
+  var html = field(seg + "-html");
+  if (html) obj.html = html;
+  var css = field(seg + "-css");
+  if (css) obj.css = css;
+  var js = field(seg + "-js");
+  if (js) obj.js = js;
+  var extraText = field(seg + "-extra").trim();
+  if (extraText) {
+    try {
+      var extra = JSON.parse(extraText);
+      Object.keys(extra).forEach(function (k) { obj[k] = extra[k]; });
+    } catch (e) { err = "extra: " + e.message; }
+  }
+  document.getElementById(seg + "-err").textContent = err;
+  return err ? null : obj;
+}
+
+/* fn: writes a decoded ht segment back into the ht panel (reverse mode).
+   Non-attrs keys are legal in the format but have no field here in v0;
+   they are reported, not dropped silently. */
+function htWriteFields(obj) {
+  document.getElementById("ht-attrs").value = obj.attrs ? JSON.stringify(obj.attrs) : "";
+  var extra = Object.keys(obj).filter(function (k) { return k !== "attrs"; });
+  document.getElementById("ht-warn").textContent = extra.length
+    ? "note: this ht segment also carries keys with no field in v0: " + extra.join(", ")
+    : "";
+}
+
+/* fn: writes one decoded content segment back into its fields (reverse mode). */
+function segmentWriteFields(seg, obj) {
+  function set(id, v) { document.getElementById(id).value = v; }
+  set(seg + "-attrs", obj.attrs ? JSON.stringify(obj.attrs) : "");
+  if (seg === "he") {
+    set("he-title", obj.title || "");
+    set("he-metas", obj.metas ? JSON.stringify(obj.metas) : "");
+  }
+  set(seg + "-html", obj.html || "");
+  set(seg + "-css", Array.isArray(obj.css) ? obj.css.join("\n") : (obj.css || ""));
+  set(seg + "-js", Array.isArray(obj.js) ? obj.js.join("\n") : (obj.js || ""));
+  var extra = {};
+  Object.keys(obj).forEach(function (k) {
+    if (["attrs", "title", "metas", "html", "css", "js"].indexOf(k) === -1) extra[k] = obj[k];
+  });
+  set(seg + "-extra", Object.keys(extra).length ? JSON.stringify(extra) : "");
+}
+
+/* fn: recomputes the preview, the per-segment payloads and the composed URL. */
+function pageRefreshOutputs() {
+  var page = {};
+  var payloads = {};
+  var ok = true;
+  var ht = htReadFields();
+  if (ht === null) { ok = false; document.getElementById("ht-b62").textContent = "—"; }
+  else { page.ht = ht; payloads.ht = segmentEncodePayload(ht); document.getElementById("ht-b62").textContent = payloads.ht; }
+  CONTENT.forEach(function (seg) {
+    var obj = segmentReadFields(seg);
+    if (obj === null) { ok = false; document.getElementById(seg + "-b62").textContent = "—"; return; }
+    page[seg] = obj;
+    payloads[seg] = segmentEncodePayload(obj);
+    document.getElementById(seg + "-b62").textContent = payloads[seg];
+  });
+  document.getElementById("preview").textContent = ok ? JSON.stringify(page, null, 2) : "(fix the field errors above)";
+  document.getElementById("url").textContent = ok
+    ? BASE + SEGMENTS.map(function (s) { return s + "+" + payloads[s]; }).join("/") + "/base.html"
+    : "—";
+}
+
+document.addEventListener("input", pageRefreshOutputs);
+
+/* Reverse mode: parse the pasted URL, decode each segment into its fields. */
+document.getElementById("decode").addEventListener("click", function () {
+  var errBox = document.getElementById("inerr");
+  errBox.textContent = "";
+  document.getElementById("ht-warn").textContent = "";
+  try {
+    var url = field("inurl").trim();
+    SEGMENTS.forEach(function (seg) {
+      var m = url.match(new RegExp("/" + seg + "\\+([^/]+)"));
+      if (!m) throw new Error("segment " + seg + " not found in URL");
+      var obj = payloadDecodeSegment(m[1]);
+      if (seg === "ht") htWriteFields(obj); else segmentWriteFields(seg, obj);
+    });
+    pageRefreshOutputs();
+  } catch (e) {
+    errBox.textContent = "decode failed: " + e.message;
+  }
+});
+
+pageRefreshOutputs();
+</script>
+</body>
+</html>
