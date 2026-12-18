@@ -352,10 +352,10 @@
   {
    "class": "url-gen",
    "consumer": "adapter + userscript base",
-   "evidence": "proposal; userscript half built and locally verified; adapter half specced",
+   "evidence": "live end-to-end 2026-12-18: adapter serves the JSON envelope (application/json, 171 bytes, verified server-side and from outside); AndroidMonkey v0.2.1 in his browser received it and streamed all 4 fields (ht a, ht m, he title, bo main), each confirmed by the frame, and assembled the page (his screenshot 23:22)",
    "id": "B14",
    "name": "ht blob-feed: data-qos=\"blob\" in ht returns base62 segments in a JSON envelope; userscript streams fields into a stage iframe under inner feedback (stop-and-wait, ack = field index)",
-   "status": "experimental",
+   "status": "proved",
    "supersedes": null,
    "tags": [
     "core",
