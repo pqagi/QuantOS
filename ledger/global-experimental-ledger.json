@@ -1,0 +1,592 @@
+{
+ "home": "staged in pqagi/QuantOS under ledger/ until PQ Global exists (his decision 2026-12-18 18:44)",
+ "ledger": "global-experimental",
+ "promotion": "successful mechanisms transfer to pqagi/QuantOS Friends/PQ (Heart/Mood/Temper by anatomy), repo gate checks, changed files only, on his trigger",
+ "records": [
+  {
+   "class": "blob-ledger",
+   "consumer": "userscript blob resolution (B1)",
+   "evidence": "pqagi/QuantOS blobs/ commit 08bda7d; raw fetch byte-identical",
+   "id": "A1",
+   "name": "base62 blobs in git, byte-identical round-trip",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "git",
+    "base62",
+    "store"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "userscript base B1",
+   "evidence": "his correction 2026-12-18 voice call 1",
+   "id": "A2",
+   "name": "execution split: adapter generates page (HT), userscript executes HE/BO/FO blobs",
+   "status": "successful",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "execution",
+    "split"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "ledger writer",
+   "evidence": "geometry-memory sims 2-3: bridges = 0 at every phase",
+   "id": "A3",
+   "name": "ledger admission by lineage, not bridges",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "ledger",
+    "lineage"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "memory readout",
+   "evidence": "sim 1: 44.2% vs 1.6%; list-graph round-trip lossless",
+   "id": "A4",
+   "name": "tag graph beside the ledger list; graph + rotating projections readout",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "graph",
+    "readout"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "client orchestration",
+   "evidence": "sim 1",
+   "id": "A5",
+   "name": "no stored geometry; vectors derived from tags client-side; full tag set on every blob",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "tags",
+    "derived"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "upcycling + matching",
+   "evidence": "sim 3: precision 44->72%, core-only recall 48.3->17.8%",
+   "id": "A6",
+   "name": "core/fringe discipline; fringe stays addressable",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "fringe",
+    "upcycle"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "ledger growth control",
+   "evidence": "sims 2-3",
+   "id": "A7",
+   "name": "bounded upcycling; roll-up compresses framing not content; top level stops naming individuals",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "bounded",
+    "upcycle"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "blob writer",
+   "evidence": "ruled 2026-12-17, in force",
+   "id": "A8",
+   "name": "canonical form before encoding; novelty = residue",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "fringe",
+    "canonical"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "userscript comment->blob resolution",
+   "evidence": "his version 2026-12-18 14:24",
+   "id": "A9",
+   "name": "comments carry blobs or blob addresses; branch read from tip",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "transport",
+    "comments"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "traversal participants",
+   "evidence": "his ruling 2026-12-18 16:59",
+   "id": "A10",
+   "name": "avoids circulate in the community, never enter the store",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "avoids",
+    "community"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "step boundary",
+   "evidence": "his ruling 2026-12-18 morning",
+   "id": "A11",
+   "name": "implosion between steps: only successful edges cross; boundary = garbage collection",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "steps",
+    "gc"
+   ]
+  },
+  {
+   "class": "blob-ledger",
+   "consumer": "PQ Global design",
+   "evidence": "pause/compare 2026-12-18 14:25",
+   "id": "A12",
+   "name": "repo = consensus + store anchor; live field = social media",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "consensus",
+    "anchor"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "adapter + userscript base",
+   "evidence": "qos-adapter live 2026-12-17, verified 200s",
+   "id": "B1",
+   "name": "URL grammar ht_/he_/bo_/fo_ base62, underscore canonical",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "grammar",
+    "base62"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "URL composer",
+   "evidence": "his finding + ruling 2026-12-18 morning",
+   "id": "B2",
+   "name": "200 per directory; HE+BO+FO = 600 invariant; HT outside",
+   "status": "successful",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "budget",
+    "invariant"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "encoder/decoder pair",
+   "evidence": "capacity table verified 2026-12-18 16:20",
+   "id": "B3",
+   "name": "fall-through cascade: dict-int -> structured reference -> raw base62; resistance priced end-to-end",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "cascade",
+    "encoding"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "URL composer",
+   "evidence": "URL-A 382 chars verified in his device browser 2026-12-18 15:26",
+   "id": "B4",
+   "name": "games are addressed, not carried, within the ritual limit",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "addressing"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "URL composer",
+   "evidence": "his rule, URL game test 2026-12-18",
+   "id": "B5",
+   "name": "canonical links first; minimal code only for what cannot be linked",
+   "status": "successful",
+   "supersedes": null,
+   "tags": [
+    "fringe",
+    "links"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "top page + iframe pair",
+   "evidence": "v1 verified in his browser 2026-12-18 15:31",
+   "id": "B6",
+   "name": "stream-into-iframe: char stream drives overlay context; avatar substitution first",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "stream",
+    "iframe"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "game iframe",
+   "evidence": "v2/v3 his screenshots via shared link 2026-12-18 15:33",
+   "id": "B7",
+   "name": "drive-to: placed target + driveTo + arrival detection",
+   "status": "proved",
+   "supersedes": "B6",
+   "tags": [
+    "core",
+    "drive",
+    "arrival"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "he composer",
+   "evidence": "his ruling 2026-12-18 15:32; built v3",
+   "id": "B8",
+   "name": "viewport meta first in he",
+   "status": "successful",
+   "supersedes": null,
+   "tags": [
+    "fringe",
+    "mobile"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "T2 base page",
+   "evidence": "built 2026-12-18 17:36, serves 200; manifest push pending his go",
+   "id": "B9",
+   "name": "triad find: T2 base finds T1 assets quantos->git; assembly only on triad completion",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "triad",
+    "assembly"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "adapter",
+   "evidence": "SEO test 2026-12-17",
+   "id": "B10",
+   "name": "server-side assembly = complete HTML for crawlers; og:image must be hosted",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "fringe",
+    "seo"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "fork points in traversal",
+   "evidence": "designed 2026-12-18 16:20-16:28",
+   "id": "B11",
+   "name": "rush conditioning: potential written into the shared field; HT = potential, HE<>BO<>FO = exchange, z-index token = spike",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "potential",
+    "fork"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "T2 base (B9)",
+   "evidence": "built 2026-12-18 17:33-17:36, all serve 200",
+   "id": "B12",
+   "name": "pq-triad asset split: Heart code / Mood assets / Temper numbers as separate T1 URLs",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "triad",
+    "pq"
+   ]
+  },
+  {
+   "class": "pq-default",
+   "consumer": "personal pq override",
+   "evidence": "designed 2026-12-18 17:48",
+   "id": "C1",
+   "name": "motion tilt ratio averages (45deg = operator, flat = automation)",
+   "override": "personal-local-only",
+   "scope": "global-default",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "temper",
+    "ratios"
+   ]
+  },
+  {
+   "class": "pq-default",
+   "consumer": "step counter",
+   "evidence": "verified numerically 2026-12-18 17:55",
+   "id": "C2",
+   "name": "predigest constants: anchor 3.14, ceiling sqrt(9.9), checksum mod 9 = 0",
+   "override": "personal-local-only",
+   "scope": "global-default",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "pi-band"
+   ]
+  },
+  {
+   "class": "pq-default",
+   "consumer": "step counter",
+   "evidence": "dictated + verified 2026-12-18 17:55",
+   "id": "C3",
+   "name": "step grouping {99,99,2} x3 rotating",
+   "override": "personal-local-only",
+   "scope": "global-default",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "grouping"
+   ]
+  },
+  {
+   "class": "pq-default",
+   "consumer": "step counter",
+   "evidence": "dictated + verified 2026-12-18 17:55; contraction ~155x/tick",
+   "id": "C4",
+   "name": "tick = role rotation R; stability = E2 -> 0",
+   "override": "personal-local-only",
+   "scope": "global-default",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "tick"
+   ]
+  },
+  {
+   "class": "pq-default",
+   "consumer": "encoder/decoder pair",
+   "evidence": "designed 2026-12-18 16:20",
+   "id": "C5",
+   "name": "length groups: <=3 dict-int, 6 reference, >6 content",
+   "override": "personal-local-only",
+   "scope": "global-default",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "encoding"
+   ]
+  },
+  {
+   "class": "pq-default",
+   "consumer": "tag consensus",
+   "evidence": "dictated 2026-12-18 18:12",
+   "id": "C6",
+   "name": "tag reading: base in {8,16,32,62} + case-mask integer as vertical notes",
+   "override": "personal-local-only",
+   "scope": "global-default",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "tags",
+    "consensus"
+   ]
+  },
+  {
+   "class": "pq-default",
+   "consumer": "step counter / tilt input",
+   "evidence": "verified 2026-12-18 17:55: c = 9.9 for every x",
+   "id": "C7",
+   "name": "pq block ratios a=5%, b=6% of 90deg range; c=9.9 scale-invariant",
+   "override": "personal-local-only",
+   "scope": "global-default",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "ratios"
+   ]
+  },
+  {
+   "class": "pq-default",
+   "consumer": "super group step mutation",
+   "evidence": "dictated 17:58 + demo verified (27 base2 -> base3 ~7.6e12)",
+   "id": "C8",
+   "name": "Goodstein dial capped by the 200 budget",
+   "override": "personal-local-only",
+   "scope": "global-default",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "goodstein",
+    "bounded"
+   ]
+  },
+  {
+   "class": "pq-default",
+   "consumer": "every game URL",
+   "evidence": "200 verified, v1.31.0",
+   "id": "C9",
+   "name": "canonical LittleJS engine link (Friends/PQ/Heart mirror)",
+   "override": "personal-local-only",
+   "scope": "global-default",
+   "status": "proved",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "engine"
+   ]
+  },
+  {
+   "class": "traversal",
+   "consumer": "agent cast design",
+   "evidence": "his ruling 2026-12-18 16:59; Gemini generated, Grok implemented",
+   "id": "D1",
+   "name": "generator node in the cast (asset from intent)",
+   "status": "successful",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "cast",
+    "generator"
+   ]
+  },
+  {
+   "class": "traversal",
+   "consumer": "gamemode design",
+   "evidence": "his correction 2026-12-18 15:19; source read same day",
+   "id": "D2",
+   "name": "Emoji Warriors = engine (theme + mechanisms); Survivors mechanism inventory",
+   "status": "successful",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "engine",
+    "gamemode"
+   ]
+  },
+  {
+   "class": "traversal",
+   "consumer": "step counting / click routing",
+   "evidence": "dictated 2026-12-18 17:46 (qPager control flip)",
+   "id": "D3",
+   "name": "square law: border width decides which layer is the button",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "square-law"
+   ]
+  },
+  {
+   "class": "traversal",
+   "consumer": "nest return path",
+   "evidence": "dictated 2026-12-18 voice call 3",
+   "id": "D4",
+   "name": "integer ancestor addressing up the iframe nest",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "addressing"
+   ]
+  },
+  {
+   "class": "traversal",
+   "consumer": "ritual sequencing",
+   "evidence": "traversal video scenes 7-8, 11 (2026-12-18)",
+   "id": "D5",
+   "name": "order by topology: greeting -> context -> pitch deferred",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "fringe",
+    "order"
+   ]
+  },
+  {
+   "class": "traversal",
+   "consumer": "future audio ritual",
+   "evidence": "traversal video scenes 17, 24-26; mechanism deferred since 2026-11-25 spec",
+   "id": "D6",
+   "name": "sound system: signal loop, view-dependent routing, presence switch",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "fringe",
+    "audio"
+   ]
+  },
+  {
+   "class": "consensus",
+   "consumer": "tag families",
+   "evidence": "his version 2026-12-18 14:24; mechanics 18:12",
+   "id": "E1",
+   "name": "tag consensus: two numbers per family + time/productivity scores, git + social version control",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "tags",
+    "consensus"
+   ]
+  },
+  {
+   "class": "consensus",
+   "consumer": "creator worlds",
+   "evidence": "his version 2026-12-18 14:24",
+   "id": "E2",
+   "name": "IP share from engagement fork tree (request/lead/reaction/comment)",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "fringe",
+    "ip",
+    "forks"
+   ]
+  }
+ ],
+ "rules": [
+  "no entry without a named consumer",
+  "admission by lineage (supersedes), never by bridges",
+  "canonical form before encoding",
+  "pq.* entries are defaults only: scope global-default, override personal-local-only"
+ ],
+ "version": "2026-12-18"
+}
