@@ -336,6 +336,35 @@
    ]
   },
   {
+   "class": "url-gen",
+   "consumer": "URL composer",
+   "evidence": "derivation; browser comparison",
+   "id": "B13",
+   "name": "topological URL shortening: address = context named once + local offset; marginal cost 2 chars in a 200-range",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "addressing",
+    "topology"
+   ]
+  },
+  {
+   "class": "url-gen",
+   "consumer": "adapter + userscript base",
+   "evidence": "proposal; userscript half built and locally verified; adapter half specced",
+   "id": "B14",
+   "name": "ht blob-feed: data-qos=\"blob\" in ht returns base62 segments in a JSON envelope; userscript streams fields into a stage iframe under inner feedback (stop-and-wait, ack = field index)",
+   "status": "experimental",
+   "supersedes": null,
+   "tags": [
+    "core",
+    "blob",
+    "stream",
+    "feed"
+   ]
+  },
+  {
    "class": "pq-default",
    "consumer": "personal pq override",
    "evidence": "designed 2026-12-18 17:48",
