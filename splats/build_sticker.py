@@ -125,6 +125,126 @@ btn.id = 'picBtn'; btn.textContent = 'Wake the picture';
 btn.onclick = function(){ picLive ? freezePicture() : wakePicture(); };
 hud.appendChild(btn);
 
+// --- Software fallback renderer ---
+// If WebGL2 never produced a context (Firefox driver paths, blocked
+// GPUs), the room still renders: top splats as flat 2D squares,
+// projected with the same camera maths, sorted far-to-near on move.
+// The picture, shadow and enter layers are DOM and work unchanged.
+(function(){
+  function basis(cam){
+    var eye = [cam.tx + cam.dist*Math.cos(cam.pitch)*Math.sin(cam.yaw),
+               cam.ty + cam.dist*Math.sin(cam.pitch),
+               cam.tz + cam.dist*Math.cos(cam.pitch)*Math.cos(cam.yaw)];
+    var fwd = [cam.tx-eye[0], cam.ty-eye[1], cam.tz-eye[2]];
+    var fl = Math.hypot(fwd[0], fwd[1], fwd[2]); fwd = fwd.map(function(v){ return v/fl; });
+    var right = [fwd[2], 0, -fwd[0]]; var rl = Math.hypot(right[0], right[1], right[2]) || 1;
+    right = right.map(function(v){ return v/rl; });
+    var up = [right[1]*fwd[2]-right[2]*fwd[1], right[2]*fwd[0]-right[0]*fwd[2], right[0]*fwd[1]-right[1]*fwd[0]];
+    return {eye: eye, right: right, up: up, fwd: fwd};
+  }
+  function startFallback(){
+    if (window.__fbOn) return; window.__fbOn = true;
+    var err = document.getElementById('err'); if (err) err.textContent = '';
+    var raw = Uint8Array.from(atob(window.QOS_B64), function(ch){ return ch.charCodeAt(0); });
+    var total = raw.length/32, N = Math.min(total, 20000);
+    var f32 = new Float32Array(raw.buffer);
+    var px = new Float32Array(N), py = new Float32Array(N), pz = new Float32Array(N);
+    var sc = new Float32Array(N), cl = new Uint8Array(N*4);
+    for (var i = 0; i < N; i++){
+      px[i] = f32[i*8]; py[i] = -f32[i*8+1]; pz[i] = -f32[i*8+2];
+      sc[i] = (f32[i*8+3] + f32[i*8+4] + f32[i*8+5])/3;
+      for (var k = 0; k < 4; k++) cl[i*4+k] = raw[i*32+24+k];
+    }
+    var cv = document.createElement('canvas');
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;touch-action:none';
+    document.body.insertBefore(cv, document.getElementById('hud'));
+    var ctx = cv.getContext('2d');
+    var cam = {tx: -0.3, ty: -0.8, tz: -1.1, yaw: 0.6, pitch: 0.18, dist: 7.0, auto: true};
+    window.QOS_CAMX = cam;
+    var dragging = false, lx = 0, ly = 0, pinchD = 0, dirty = true, lastSort = 0;
+    var order = new Uint32Array(N);
+    cv.addEventListener('pointerdown', function(e){ dragging = true; cam.auto = false; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', function(e){
+      if (!dragging) return;
+      if (window.QOS_HOLDZOOM){ return; }
+      cam.yaw -= (e.clientX-lx)*0.005; cam.pitch += (e.clientY-ly)*0.005;
+      cam.pitch = Math.max(-1.4, Math.min(1.4, cam.pitch)); lx = e.clientX; ly = e.clientY; dirty = true;
+    });
+    cv.addEventListener('pointerup', function(){ dragging = false; });
+    cv.addEventListener('wheel', function(e){ e.preventDefault(); cam.auto = false;
+      cam.dist = Math.max(2, Math.min(30, cam.dist*(1 + Math.sign(e.deltaY)*0.08))); dirty = true; }, {passive: false});
+    cv.addEventListener('touchmove', function(e){
+      if (e.touches.length === 2){ e.preventDefault(); cam.auto = false;
+        var d = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+        if (pinchD) { cam.dist = Math.max(2, Math.min(30, cam.dist*pinchD/d)); dirty = true; }
+        pinchD = d; }
+    }, {passive: false});
+    cv.addEventListener('touchend', function(){ pinchD = 0; });
+    cv.addEventListener('pointerup', function(){ setTimeout(tapAnywhere, 0); });
+    var statEl = document.getElementById('stat');
+    function draw(now){
+      var dpr = Math.min(devicePixelRatio || 1, 2);
+      var w = cv.clientWidth*dpr|0, h = cv.clientHeight*dpr|0;
+      if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; dirty = true; }
+      if (cam.auto && !dragging){ cam.yaw += 0.0012; dirty = true; }
+      var b = basis(cam);
+      if (dirty && now - lastSort > 120){
+        lastSort = now; dirty = false;
+        var depths = new Float32Array(N);
+        for (var i = 0; i < N; i++) depths[i] = (px[i]-b.eye[0])*b.fwd[0] + (py[i]-b.eye[1])*b.fwd[1] + (pz[i]-b.eye[2])*b.fwd[2];
+        var idx = Array.from({length: N}, function(_, i){ return i; });
+        idx.sort(function(a, c){ return depths[c] - depths[a]; });
+        for (var j = 0; j < N; j++) order[j] = idx[j];
+        ctx.fillStyle = '#0b0e13'; ctx.fillRect(0, 0, w, h);
+        var focal = h/(2*Math.tan(0.96/2));
+        var drawn = 0;
+        for (var j2 = 0; j2 < N; j2++){
+          var i2 = order[j2];
+          var dx = px[i2]-b.eye[0], dy = py[i2]-b.eye[1], dz = pz[i2]-b.eye[2];
+          var cz = dx*b.fwd[0] + dy*b.fwd[1] + dz*b.fwd[2];
+          if (cz < 0.3) continue;
+          var cx = dx*b.right[0] + dy*b.right[1] + dz*b.right[2];
+          var cy = dx*b.up[0] + dy*b.up[1] + dz*b.up[2];
+          var sx = (cx*focal/cz + w/2), sy = (h/2 - cy*focal/cz);
+          var s = Math.max(1, sc[i2]*focal/cz*1.6);
+          if (sx < -s || sx > w+s || sy < -s || sy > h+s) continue;
+          var a = cl[i2*4+3]/255;
+          ctx.fillStyle = 'rgba(' + cl[i2*4] + ',' + cl[i2*4+1] + ',' + cl[i2*4+2] + ',' + (a*0.85).toFixed(3) + ')';
+          ctx.fillRect(sx - s/2, sy - s/2, s, s);
+          drawn++;
+        }
+        if (statEl) statEl.textContent = drawn.toLocaleString() + ' splats - software renderer (WebGL2 unavailable in this browser)';
+      }
+      if (window.drawSticker) drawSticker(b.eye, b.right, b.up, b.fwd, w, h, dpr);
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+  setTimeout(function(){
+    if (location.hash.indexOf('fallback') >= 0 || sessionStorage.qosCtxLost || !window.QOS_GL) startFallback();
+  }, 900);
+})();
+
+// --- Boot line + kicks: name the GPU, re-kick the sort whenever the
+// page's visibility or size settles after a cold load. ---
+(function(){
+  var line = document.createElement('div');
+  try {
+    var g = window.QOS_GL, rn = 'unknown';
+    if (g){
+      var ext = g.getExtension('WEBGL_debug_renderer_info');
+      rn = ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER);
+      line.textContent = 'graphics: ' + g.getParameter(g.VERSION) + ' - ' + rn;
+    } else line.textContent = 'graphics: no context';
+  } catch (e) { line.textContent = 'graphics: probe failed'; }
+  hud.appendChild(line);
+  function kick(){ if (window.QOS_KICK) QOS_KICK(); }
+  addEventListener('load', kick);
+  addEventListener('resize', kick);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) kick(); });
+  setTimeout(kick, 600); setTimeout(kick, 2000);
+})();
+
 // --- Controls: motion skew, hold-pinch, double-tap enter ---
 var modeLine = document.createElement('div');
 modeLine.id = 'modeLine'; hud.appendChild(modeLine);
@@ -219,7 +339,10 @@ canvas.addEventListener('pointerup', function(){ setTimeout(tapAnywhere, 0); });
 </script>
 """
 enter_url = (pathlib.Path.home() / 'workspace/records/git-digest-enter-2026-12-19/corrected-url.txt').read_text().strip()
-sticker = STICKER.replace('__PIC__', json.dumps(pic_uri)).replace('__GATE__', json.dumps(gate).replace('</script', '<\\/script'))
+sticker = STICKER.replace('__PIC__', json.dumps(pic_uri))
+for _tok in ('dist', 'auto', 'yaw', 'pitch'):
+    sticker = sticker.replace('QOS_CAM.' + _tok, 'CAM().' + _tok)
+sticker = sticker.replace('"use strict";', '"use strict";\nfunction CAM(){ return window.QOS_CAM || window.QOS_CAMX; }', 1).replace('__GATE__', json.dumps(gate).replace('</script', '<\\/script'))
 sticker = sticker.replace('__ENTER__', json.dumps(enter_url))
 
 # Camera bridge: expose yaw/pitch/dist/auto to the sticker script, and
@@ -237,9 +360,36 @@ assert viewer.count(move_anchor) == 1
 viewer = viewer.replace(move_anchor,
   "canvas.addEventListener('pointermove',e=>{if(!dragging||window.QOS_HOLDZOOM)return;", 1)
 
+
+# --- Boot hardening (2026-12-19, his field report) ---
+# Chrome Android: cold load black, reload/mode-switch fixes it.
+# Firefox Android: never starts. Trap every error into the HUD, guard
+# the graphics context, expose a kick that forces a re-sort, and print
+# the GPU line so the failing stage names itself.
+trap_anchor = '<div id="err"></div></div>'
+assert viewer.count(trap_anchor) == 1
+viewer = viewer.replace(trap_anchor, trap_anchor +
+  "<script>window.__errs=[];addEventListener('error',function(e){"
+  "__errs.push(e.message);var d=document.getElementById('err');"
+  "if(d)d.textContent='\\u26a0 '+e.message;});</script>", 1)
+gl_anchor = "if(!gl){document.getElementById('err').textContent='WebGL2 unavailable in this browser.';throw 0;}"
+assert viewer.count(gl_anchor) == 1
+viewer = viewer.replace(gl_anchor, gl_anchor +
+  "\ncanvas.addEventListener('webglcontextlost',function(e){e.preventDefault();"
+  "document.getElementById('err').textContent='graphics context lost - restoring';});"
+  "\ncanvas.addEventListener('webglcontextrestored',function(){"
+  "sessionStorage.qosCtxLost=1;if(!sessionStorage.qosCtxReload){sessionStorage.qosCtxReload=1;location.reload();}});", 1)
+bridge2_anchor = "get auto(){return auto},set auto(v){auto=v}};"
+assert viewer.count(bridge2_anchor) == 1
+b64_anchor = 'const B64 = "'
+assert viewer.count(b64_anchor) == 1
+viewer = viewer.replace(b64_anchor, 'const B64 = window.QOS_B64 = "', 1)
+viewer = viewer.replace(bridge2_anchor, bridge2_anchor +
+  "\nwindow.QOS_KICK=function(){sortedFor='';lastSort=0;};window.QOS_GL=gl;", 1)
+
 anchor = "  requestAnimationFrame(frame);\n}"
 assert viewer.count(anchor) == 1, viewer.count(anchor)
-out = viewer.replace(anchor, "  drawSticker(eye,right,up,fwd,w,h,dpr);\n" + anchor, 1)
+out = viewer.replace(anchor, "  if (window.drawSticker) drawSticker(eye,right,up,fwd,w,h,dpr);\n" + anchor, 1)
 out = out.replace('</style>', CSS + '</style>', 1)
 out = out.replace('</body>', DOM + sticker + '</body>', 1)
 dest = HERE / 'playroom-sticker.html'
