@@ -323,8 +323,8 @@ function enterPicture(){
     b.onclick = fn;
     enterLayer.appendChild(b);
   }
-  choice('\u{1F6AA} The Gate', function(){ enterWith('gate'); });
-  choice('\u{1F309} Bridge Run \u{1F697}', function(){ enterWith('bridge'); });
+  choice('🚪 The Gate', function(){ enterWith('gate'); });
+  choice('🌉 Bridge Run 🚗', function(){ enterWith('bridge'); });
   var back0 = document.createElement('button');
   back0.textContent = '\u27f2 back to the wall';
   back0.style.cssText = 'margin-top:8px;background:none;border:0;color:#9fb2c8;font-size:15px';
