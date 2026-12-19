@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Hallway — posts on the walls</title>
+<style>html,body{margin:0;height:100%;background:#07090d;overflow:hidden}</style>
+<script src="https://quantos.one/Friends/PQ/Heart/Engines/LittleJS/littlejs.release.js"></script>
+</head><body>
+<script>
+"use strict";
+// The hallway: results of a feed search hung as floor-to-ceiling
+// pictures on the walls. HOLD first — the hallway waits. Tap right
+// to scroll forward, tap left to go back; one picture at a time
+// fills the wall like a monitor.
+var POSTS = [{"author":"LinkedIn search","text":"#ourKeys - no posts found yet, on any platform. The first post carrying this tag hangs on this wall.","tag":"#ourKeys"}];
+var SEARCH_URL = "https://www.linkedin.com/feed/hashtag/?keywords=ourKeys";
+var idx = 0, state = 'hold', t = 0, prevMouse = false, prevKey = false, walked = 0;
+
+function hashOf(s){ var h = 2166136261; for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function clean(s){ return String(s || '').replace(/[^\x20-\x7E]/g, '').replace(/\s+/g, ' ').trim(); }
+function wrap(s, n){ var out = []; s = clean(s); while (s.length > n){ var cut = s.lastIndexOf(' ', n); if (cut < 8) cut = n; out.push(s.slice(0, cut)); s = s.slice(cut).trim(); } if (s) out.push(s); return out; }
+
+function gameInit(){}
+function gameUpdate(){
+  t += 1 / 60;
+  var m = mouseIsDown(), k = keyDirection().length() > 0;
+  var tapM = m && !prevMouse, tapK = k && !prevKey;
+  prevMouse = m; prevKey = k;
+  if (!POSTS.length) return;
+  if (state === 'hold'){ if (tapM || tapK) state = 'walk'; return; }
+  if (tapK){
+    var d = keyDirection();
+    if (d.x > 0 || d.y < 0) step(1); else if (d.x < 0 || d.y > 0) step(-1);
+  } else if (tapM){
+    step(mousePos.x >= 0 ? 1 : -1);
+  }
+}
+function step(d){
+  var n = idx + d;
+  if (n < 0) n = 0;
+  if (n >= POSTS.length){ n = 0; walked++; }
+  idx = n;
+}
+function gameUpdatePost(){}
+
+function rect(x, y, w, h, c){ drawRect(vec2(x, y), vec2(w, h), c, 0, false, true); }
+function circ(x, y, s, c){ drawCircle(vec2(x, y), s, c, 0, hsl(0,0,0,0), false, true); }
+
+function pictureArt(cx, cy, w, h, post){
+  var seed = hashOf(post.author + '|' + post.text);
+  var hue = (seed % 360) / 360;
+  rect(cx, cy, w, h, hsl(hue, 0.35, 0.16));
+  var bands = 3 + (seed >> 4) % 3;
+  for (var i = 0; i < bands; i++){
+    var bh = h * (0.10 + ((seed >> (i * 3)) % 10) / 90);
+    var by = cy - h / 2 + h * (i + 0.5) / bands;
+    rect(cx, by, w * 0.94, bh, hsl((hue + i * 0.07) % 1, 0.55, 0.30 + 0.08 * i));
+  }
+  circ(cx + ((seed >> 7) % 40 - 20) / 100 * w, cy - h * 0.16, h * 0.30, hsl((hue + 0.5) % 1, 0.8, 0.62, 0.85));
+  circ(cx - w * 0.22, cy + h * 0.22, h * 0.13, hsl(hue, 0.7, 0.7, 0.8));
+  rect(cx, cy + h * 0.30, w * 0.7, 3, hsl(hue, 0.9, 0.75, 0.9));
+}
+
+function frame(cx, cy, w, h, post, dim){
+  rect(cx, cy, w + 14, h + 14, dim ? hsl(0.08, 0.25, 0.22) : hsl(0.09, 0.45, 0.38));
+  pictureArt(cx, cy - h * 0.06, w, h * 0.80, post);
+  rect(cx, cy + h * 0.40, w, h * 0.16, hsl(0, 0, dim ? 0.10 : 0.07));
+}
+
+function gameRender(){}
+function gameRenderPost(){
+  var W = mainCanvasSize.x, H = mainCanvasSize.y;
+  var vx = W / 2, vy = H * 0.44;
+  rect(W / 2, H / 2, W, H, hsl(0.62, 0.25, 0.05));
+  for (var k = 7; k >= 1; k--){
+    var s = Math.pow(k / 7, 1.35);
+    rect(vx, vy, W * 0.98 * s, H * 1.04 * s, hsl(0.62, 0.22, 0.05 + 0.016 * (7 - k)));
+  }
+  rect(vx, vy, W * 0.16, H * 0.22, hsl(0.12, 0.85, 0.55, 0.20 + 0.06 * Math.sin(t * 2)));
+  rect(vx, H * 0.86, W, H * 0.28, hsl(0.07, 0.30, 0.10));
+  if (!POSTS.length){
+    drawTextScreen('the feed is quiet', vec2(vx, H * 0.40), 40, hsl(0.13, 0.85, 0.70));
+    drawTextScreen('the hallway holds its walls ready', vec2(vx, H * 0.40 + 44), 24, hsl(0, 0, 0.75));
+    drawTextScreen(SEARCH_URL, vec2(vx, H - 30), 16, hsl(0, 0, 0.55), 0, hsl(0,0,0,0), 'center', undefined, '', W * 0.92);
+    return;
+  }
+  var post = POSTS[idx];
+  if (POSTS.length > 1){
+    var prev = POSTS[(idx - 1 + POSTS.length) % POSTS.length];
+    var next = POSTS[(idx + 1) % POSTS.length];
+    frame(W * 0.115, H * 0.46, W * 0.17, H * 0.62, prev, true);
+    frame(W * 0.885, H * 0.46, W * 0.17, H * 0.62, next, true);
+  }
+  var pw = Math.min(W * 0.60, 560), ph = H * 0.76;
+  frame(vx, H * 0.46, pw, ph, post, false);
+  var capY = H * 0.46 + ph * 0.40;
+  drawTextScreen(clean(post.author).slice(0, 40), vec2(vx, capY - 8), 25, hsl(0.13, 0.9, 0.72), 0, hsl(0,0,0,0), 'center', undefined, '', pw * 0.92);
+  var lines = wrap(post.text, 38).slice(0, 2);
+  for (var i = 0; i < lines.length; i++)
+    drawTextScreen(lines[i], vec2(vx, capY + 20 + i * 24), 20, hsl(0, 0, 0.88), 0, hsl(0,0,0,0), 'center', undefined, '', pw * 0.92);
+  if (state === 'hold'){
+    rect(W / 2, H * 0.135, W, H * 0.09, hsl(0, 0, 0, 0.55));
+    drawTextScreen('the hallway is waiting — tap to scroll', vec2(vx, H * 0.135), 30, hsl(0.13, 0.9, 0.72));
+  } else {
+    drawTextScreen('tap right: next picture · tap left: back', vec2(vx, H * 0.135), 20, hsl(0, 0, 0.65));
+  }
+  drawTextScreen('picture ' + (idx + 1) + ' / ' + POSTS.length + (walked ? ' · hallways walked: ' + walked : '') + ' · ' + clean(post.tag || ''), vec2(vx, H - 26), 19, hsl(0, 0, 0.70));
+}
+engineInit(gameInit, gameUpdate, gameUpdatePost, gameRender, gameRenderPost, []);
+</script>
+</body></html>
