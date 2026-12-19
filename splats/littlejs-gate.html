@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gate — LittleJS, waiting for user action</title>
+<style>html,body{margin:0;height:100%;background:#0b0e13;overflow:hidden}</style>
+<script src="https://quantos.one/Friends/PQ/Heart/Engines/LittleJS/littlejs.release.js"></script>
+</head><body>
+<script>
+"use strict";
+// A gate that does not lead to gaussians. A small LittleJS room in the
+// HOLD state: nothing moves until the user acts. HOLD >> action >> NEXT.
+let avatar, gateX = 6, state = 'hold', passed = 0, flash = 0, t = 0;
+
+function gameInit(){
+  setCameraScale(48);
+  setCameraPos(vec2(0, 0.6));
+  avatar = vec2(-6, -1.55);
+}
+function gameUpdate(){
+  t += 1 / 60;
+  if (flash > 0) flash -= 1 / 60;
+  if (state === 'hold'){
+    // waiting for user action: any press, tap or key starts the ritual
+    if (mouseIsDown() || keyDirection().length() > 0) state = 'play';
+    return;
+  }
+  if (state === 'play'){
+    const d = keyDirection();
+    if (d.length() > 0) avatar = avatar.add(d.clampLength(1).scale(0.085));
+    else if (mouseIsDown()){
+      const to = mousePos.subtract(avatar);
+      if (to.length() > 0.15) avatar = avatar.add(to.normalize().scale(0.085));
+    }
+    avatar.x = Math.max(-8.6, Math.min(8.6, avatar.x));
+    avatar.y = Math.max(-1.55, Math.min(2.4, avatar.y));
+    if (Math.abs(avatar.x - gateX) < 0.7 && avatar.y < 2.2){
+      state = 'hold'; passed++; flash = 0.7; avatar = vec2(-6, -1.55);
+    }
+  }
+}
+function gameUpdatePost(){}
+function gameRender(){
+  // ground and sky marks
+  drawRect(vec2(0, -2.6), vec2(30, 1.2), hsl(0.08, 0.35, 0.22));
+  drawRect(vec2(0, 5.2), vec2(30, 0.18), hsl(0.6, 0.3, 0.3));
+  // the gate: two pillars and a lintel
+  const glow = state === 'hold' ? 0.5 + 0.3 * Math.sin(t * 3) : 0.85;
+  drawCircle(vec2(gateX, 0.6), 3.4, hsl(0.12, 0.9, 0.6, 0.10 + 0.08 * glow));
+  drawRect(vec2(gateX - 1.3, 0.4), vec2(0.8, 5), hsl(0.09, 0.25, 0.45));
+  drawRect(vec2(gateX + 1.3, 0.4), vec2(0.8, 5), hsl(0.09, 0.25, 0.45));
+  drawRect(vec2(gateX, 3.1), vec2(3.6, 0.8), hsl(0.09, 0.25, 0.5));
+  if (flash > 0) drawRect(vec2(gateX, 0.6), vec2(2.2, 4.6), hsl(0.13, 1, 0.65, flash * 0.5));
+  // the avatar: a traveller, idle-bobbing only while held
+  const bob = state === 'hold' ? Math.sin(t * 2) * 0.05 : 0;
+  drawCircle(avatar.add(vec2(0, bob)), 0.9, hsl(0.02, 0.75, 0.55));
+  drawCircle(avatar.add(vec2(0.14, 0.1 + bob)), 0.34, hsl(0.1, 0.9, 0.8));
+}
+function gameRenderPost(){
+  const cx = mainCanvasSize.x / 2;
+  if (state === 'hold')
+    drawTextScreen(passed > 0 ? 'through! the next gate is waiting' : 'the gate is waiting for you', vec2(cx, 64), 44, hsl(0.13, 0.9, 0.7));
+  else
+    drawTextScreen('walk through the gate', vec2(cx, 64), 44, hsl(0.35, 0.6, 0.75));
+  drawTextScreen('gates passed: ' + passed + ' · tap, click or arrow keys', vec2(cx, mainCanvasSize.y - 36), 26, hsl(0, 0, 0.75));
+}
+engineInit(gameInit, gameUpdate, gameUpdatePost, gameRender, gameRenderPost, []);
+</script>
+</body></html>
