@@ -311,10 +311,36 @@ function enterPicture(){
   if (entered) return;
   entered = true;
   enterLayer = document.createElement('div');
-  enterLayer.style.cssText = 'position:fixed;inset:0;z-index:40;background:#000';
+  enterLayer.style.cssText = 'position:fixed;inset:0;z-index:40;background:rgba(5,8,12,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
+  var head = document.createElement('div');
+  head.textContent = 'the tv — choose a game';
+  head.style.cssText = 'color:#e8ecf1;font-family:system-ui,sans-serif;font-size:17px;margin-bottom:6px';
+  enterLayer.appendChild(head);
+  function choice(label, fn){
+    var b = document.createElement('button');
+    b.textContent = label;
+    b.style.cssText = 'width:78vw;max-width:340px;padding:18px 14px;font-size:19px;background:#1b2635;color:#e8ecf1;border:1px solid #3a4a5f;border-radius:12px';
+    b.onclick = fn;
+    enterLayer.appendChild(b);
+  }
+  choice('\u{1F6AA} The Gate', function(){ enterWith('gate'); });
+  choice('\u{1F309} Bridge Run \u{1F697}', function(){ enterWith('bridge'); });
+  var back0 = document.createElement('button');
+  back0.textContent = '\u27f2 back to the wall';
+  back0.style.cssText = 'margin-top:8px;background:none;border:0;color:#9fb2c8;font-size:15px';
+  back0.onclick = exitPicture;
+  enterLayer.appendChild(back0);
+  document.body.appendChild(enterLayer);
+}
+function enterWith(which){
+  if (!enterLayer) return;
+  enterLayer.innerHTML = '';
+  enterLayer.style.background = '#000';
+  enterLayer.style.display = 'block';
   var f = document.createElement('iframe');
   f.style.cssText = 'width:100%;height:100%;border:0;display:block';
-  f.src = __ENTER__;
+  if (which === 'bridge'){ f.src = __BRIDGE__; f.setAttribute('allow', 'accelerometer;gyroscope;magnetometer'); }
+  else { f.srcdoc = __GATE__; }
   var back = document.createElement('button');
   back.textContent = '\u27f2 back to the wall';
   back.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:41;background:#1b2635;color:#e8ecf1;border:1px solid #3a4a5f;border-radius:8px;padding:8px 12px;font-size:14px';
@@ -339,11 +365,13 @@ canvas.addEventListener('pointerup', function(){ setTimeout(tapAnywhere, 0); });
 </script>
 """
 enter_url = (pathlib.Path.home() / 'workspace/records/git-digest-enter-2026-12-19/corrected-url.txt').read_text().strip()
+bridge_url = (pathlib.Path.home() / 'workspace/records/git-digest-tv-2026-12-19/shortened-url.txt').read_text().strip()
 sticker = STICKER.replace('__PIC__', json.dumps(pic_uri))
 for _tok in ('dist', 'auto', 'yaw', 'pitch'):
     sticker = sticker.replace('QOS_CAM.' + _tok, 'CAM().' + _tok)
 sticker = sticker.replace('"use strict";', '"use strict";\nfunction CAM(){ return window.QOS_CAM || window.QOS_CAMX; }', 1).replace('__GATE__', json.dumps(gate).replace('</script', '<\\/script'))
 sticker = sticker.replace('__ENTER__', json.dumps(enter_url))
+sticker = sticker.replace('__BRIDGE__', json.dumps(bridge_url))
 
 # Camera bridge: expose yaw/pitch/dist/auto to the sticker script, and
 # let a press-and-hold claim vertical drags as pinch before the viewer's
