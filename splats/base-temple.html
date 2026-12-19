@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>base.html — temple floor</title>
+<style>
+html,body{margin:0;height:100%;background:#07090d;color:#e8ecf1;font-family:system-ui,sans-serif;overflow:hidden}
+#head{padding:10px 12px 8px}
+#head .t{font-size:15px;font-weight:600}
+#route{font-size:12px;margin-top:3px;line-height:1.45;opacity:.9}
+#route b{color:#ffd479}
+#stats{font-size:12px;margin-top:5px;opacity:.85}
+#stage{position:absolute;left:0;right:0;top:104px;bottom:0}
+#stage iframe{width:100%;height:100%;border:0}
+</style></head><body>
+<div id="head">
+  <div class="t">🕹️ base.html — the temple floor</div>
+  <div id="route">route: <b>pregenerated floor</b> — no userscript; 16 rooms, playable as it stands</div>
+  <div id="stats">building…</div>
+</div>
+<div id="stage"><iframe id="root" title="temple floor"></iframe></div>
+<script>
+"use strict";
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function docHTML(path,k,left){
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+  + '<style>html,body{margin:0;height:100%;background:#0b0e13;overflow:hidden}.grid{display:grid;gap:2px;height:100%}iframe{width:100%;height:100%;border:0;display:block}canvas{width:100%;height:100%;display:block}.lab{position:absolute;left:4px;top:3px;color:#e8ecf1;font:11px system-ui,sans-serif;opacity:.92;text-shadow:0 1px 3px #000}</style></head><body>'
+  + '<script>' + mulberry.toString() + ';' + leaf.toString() + ';' + spawn.toString() + ';' + docHTML.toString()
+  + ';spawn(' + JSON.stringify(path) + ',' + k + ',' + left + ');<\/script></body></html>';
+}
+function spawn(path,k,left){
+  if(left===0){ leaf(path,k); return; }
+  var grid=document.createElement('div');
+  grid.className='grid';
+  grid.style.gridTemplateColumns='repeat(' + k + ',1fr)';
+  document.body.appendChild(grid);
+  for(var i=0;i<k;i++){
+    var f=document.createElement('iframe');
+    grid.appendChild(f);
+    f.srcdoc=docHTML(path.concat([i]),k,left-1);
+  }
+}
+function leaf(path,k){
+  var idx=0,i; for(i=0;i<path.length;i++) idx=idx*k+path[i];
+  var hue=(idx*47)%360;
+  var wrap=document.createElement('div');
+  wrap.style.cssText='position:relative;height:100%';
+  wrap.innerHTML='<canvas></canvas><div class="lab">' + (path.join('·')||'root') + ' → ' + idx + '</div>';
+  document.body.appendChild(wrap);
+  var cv=wrap.querySelector('canvas'), ctx=cv.getContext('2d');
+  var rnd=mulberry((idx+1)*2654435761%4294967296), S=[];
+  function put(x,y,z,s,c,a){S.push({x:x,y:y,z:z,s:s,c:c,a:a})}
+  for(i=0;i<34;i++) put(-1.5+rnd()*3, 0, -1.5+rnd()*3, .16, 'hsl(' + hue + ',30%,' + (26+rnd()*10) + '%)', .95);
+  for(i=0;i<26;i++) put(-1.5+rnd()*3, rnd()*1.6, -1.5, .16, 'hsl(' + hue + ',22%,' + (44+rnd()*10) + '%)', .95);
+  for(i=0;i<16;i++){var gx=-.5+rnd(), gy=.5+rnd()*.8; put(gx, gy, -.6+rnd()*.8, .2, 'hsl(' + ((hue+40)%360) + ',55%,' + (52+rnd()*14) + '%)', .9);}
+  for(i=0;i<10;i++) put(.8+rnd()*.3, 1.1+rnd()*.3, -1.2, .22, 'hsl(45,90%,72%)', .55);
+  var t0=performance.now();
+  function frame(now){
+    var w=cv.clientWidth, h=cv.clientHeight; if(!w) { requestAnimationFrame(frame); return; }
+    if(cv.width!==w) { cv.width=w; cv.height=h; }
+    var t=(now-t0)/1000, yaw=.7+Math.sin(t*.13)*.35, pitch=.34;
+    var cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+    var cam={x:4.6*cp*sy, y:.8+4.6*sp, z:4.6*cp*cy};
+    var fw={x:-cam.x, y:.8-cam.y, z:-cam.z}, fl=Math.hypot(fw.x,fw.y,fw.z); fw.x/=fl; fw.y/=fl; fw.z/=fl;
+    var rg={x:fw.z, y:0, z:-fw.x}, rl=Math.hypot(rg.x,rg.z)||1; rg.x/=rl; rg.z/=rl;
+    var up={x:rg.y*fw.z-rg.z*fw.y, y:rg.z*fw.x-rg.x*fw.z, z:rg.x*fw.y-rg.y*fw.x};
+    var foc=h*1.15, pts=[];
+    for(var j=0;j<S.length;j++){var p=S[j], dx=p.x-cam.x, dy=p.y-cam.y, dz=p.z-cam.z;
+      var zc=dx*fw.x+dy*fw.y+dz*fw.z; if(zc<.4) continue;
+      var xc=dx*rg.x+dy*rg.y+dz*rg.z, yc=dx*up.x+dy*up.y+dz*up.z;
+      pts.push({x:w/2+foc*xc/zc, y:h/2-foc*yc/zc, z:zc, r:foc*p.s/zc, p:p});}
+    pts.sort(function(a,b){return b.z-a.z});
+    ctx.fillStyle='#0b0e13'; ctx.fillRect(0,0,w,h);
+    for(var q=0;q<pts.length;q++){var P=pts[q]; if(P.r<.5) continue;
+      var g=ctx.createRadialGradient(P.x,P.y,0,P.x,P.y,P.r);
+      g.addColorStop(0,P.p.c); g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha=P.p.a; ctx.fillStyle=g;
+      ctx.beginPath(); ctx.arc(P.x,P.y,P.r,0,6.2832); ctx.fill();}
+    ctx.globalAlpha=1;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+var stage=document.getElementById('root'), deep=false, walks=0;
+function build(k,depth){ walks=0; stage.srcdoc=docHTML([],k,depth); setTimeout(walk,700); }
+function walk(){
+  var frames=0, leaves=0;
+  function rec(win){
+    var docs=win.document;
+    if(docs.querySelector('canvas')) leaves++;
+    var ifs=docs.querySelectorAll('iframe'); frames+=ifs.length;
+    for(var i=0;i<ifs.length;i++){ try{ if(ifs[i].contentWindow) rec(ifs[i].contentWindow); }catch(e){} }
+  }
+  try{ rec(stage.contentWindow); }catch(e){}
+  document.getElementById('stats').textContent='frames alive: ' + (frames+1) + ' · rooms: ' + leaves + (deep ? ' · depth added by the userscript' : ' · floor depth');
+  if(++walks<8) setTimeout(walk,700);
+}
+// The depth-potential delta: AndroidMonkey's own marker is its button,
+// #qos-am-btn, in the top frame. When it appears, the same base
+// deepens from the 16-room floor to the 27-room nest.
+var probe=setInterval(function(){
+  if(!deep && document.getElementById('qos-am-btn')){
+    deep=true; clearInterval(probe);
+    document.getElementById('route').innerHTML='route: <b>userscript present</b> — depth added: the nest deepens 16 → 27 rooms on the same base';
+    build(3,3);
+  }
+},600);
+build(2,4);
+</script>
+</body></html>
