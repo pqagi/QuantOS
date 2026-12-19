@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🕹️🌉♾️ QuantOS.gameMode Activated</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0e13; }
+  #stage { position: fixed; inset: 0; border: 0; width: 100%; height: 100%; }
+  #pick { position: fixed; inset: 0; z-index: 50; background: rgba(5,8,12,.92);
+          display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  #pick.open { display: flex; }
+  #pick .head { color: #e8ecf1; font-family: system-ui, sans-serif; font-size: 17px; margin-bottom: 6px; }
+  #pick button.game { width: 78vw; max-width: 340px; padding: 18px 14px; font-size: 19px;
+          background: #1b2635; color: #e8ecf1; border: 1px solid #3a4a5f; border-radius: 12px; }
+  #pick button.room { background: none; border: 0; color: #9fb2c8; font-size: 15px; margin-top: 8px; }
+  #pick .hint { color: #5f7189; font-family: system-ui, sans-serif; font-size: 12px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<iframe id="stage" src="https://quantos.one/splats/playroom-sticker.html" allow="accelerometer;gyroscope;magnetometer"></iframe>
+<div id="pick">
+  <div class="head">choose a game</div>
+  <button class="game" onclick="pick('gate')">🚪 The Gate</button>
+  <button class="game" onclick="pick('bridge')">🌉 Bridge Run 🚗</button>
+  <button class="room" onclick="pick('room')">⟲ back to the room</button>
+  <div class="hint">double tap anywhere to reopen this overlay</div>
+</div>
+<script>
+"use strict";
+// The wiring lives in this parent node. The main URL never grows:
+// games are git nodes, this overlay is a git node, selection only
+// overrides the stage iframe src.
+var SRC = {
+  room:   'https://quantos.one/splats/playroom-sticker.html',
+  gate:   'https://quantos.one/splats/littlejs-gate.html',
+  bridge: 'https://quantos.one/splats/bridge-run.html'
+};
+var stage = document.getElementById('stage');
+var pickEl = document.getElementById('pick');
+function pick(k){ stage.src = SRC[k]; pickEl.classList.remove('open'); }
+function pop(){ pickEl.classList.add('open'); }
+var lastTap = 0, lastX = 0, lastY = 0;
+function tapEnd(e){
+  var t = (e.changedTouches && e.changedTouches[0]) || e;
+  var now = Date.now();
+  if (now - lastTap < 350 && Math.abs(t.clientX - lastX) < 40 && Math.abs(t.clientY - lastY) < 40){ pop(); lastTap = 0; }
+  else { lastTap = now; lastX = t.clientX; lastY = t.clientY; }
+}
+function wire(){
+  try {
+    var d = stage.contentDocument;
+    d.addEventListener('dblclick', pop);
+    d.addEventListener('touchend', tapEnd);
+  } catch (e) { /* child not same-origin: overlay stays reachable by hash */ }
+}
+stage.addEventListener('load', wire);
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') pop(); });
+var h = location.hash;
+if (h === '#gate' || h === '#bridge') stage.src = SRC[h.slice(1)];
+if (h === '#pick') stage.addEventListener('load', function once(){ pop(); stage.removeEventListener('load', once); });
+</script>
+</body>
+</html>
