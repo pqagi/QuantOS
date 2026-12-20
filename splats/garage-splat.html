@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🚗🔧 The Garage — QuantOS workshop splat</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0e13;color:#e8ecf1;font-family:system-ui,sans-serif;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:10px;top:8px;font-size:12px;opacity:.9;pointer-events:none;text-shadow:0 1px 3px #000}
+#mon{position:absolute;left:0;top:0;width:270px;height:480px;transform-origin:0 0;overflow:hidden;background:#111;border:3px solid #22262c;border-radius:4px;display:none}
+#mon img{width:100%;height:100%;object-fit:cover;display:block}
+#moncap{position:absolute;left:0;top:0;font-size:11px;background:rgba(5,8,12,.75);padding:2px 7px;border-radius:8px;display:none;pointer-events:none;white-space:nowrap}
+#pad{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
+#pad button{width:60px;height:60px;border-radius:50%;border:1px solid #3a4a5f;background:rgba(27,38,53,.82);color:#e8ecf1;font-size:23px;touch-action:none;-webkit-user-select:none;user-select:none}
+#pad button:active{background:#2c4258}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud">the garage · workshop interior · <span id="n">streaming splats: 0</span><br>drag to look · buttons or WASD to walk · the floor only<br>monitor on the west wall: tap = next shot · double tap = open its link</div>
+<div id="mon"><img id="monimg" alt="monitor"></div>
+<div id="moncap"></div>
+<div id="pad">
+  <button id="bL">◀</button><button id="bF">▲</button><button id="bB">▼</button><button id="bR">▶</button>
+</div>
+<script>
+"use strict";
+// --- the monitor feed: screenshots with links. Add an entry with an
+// "img" URL and that screenshot renders on the wall monitor; without
+// one, a labelled card is generated. Tap cycles, double tap opens.
+const SHOTS = [
+  { label: '🚪 The Gate', link: 'https://pqagi.github.io/QuantOS/splats/littlejs-gate.html', hue: 210 },
+  { label: '🌉 Bridge Run 🚗', link: 'https://pqagi.github.io/QuantOS/splats/bridge-run.html', hue: 150 },
+  { label: '🖼 The Hallway', link: 'https://pqagi.github.io/QuantOS/splats/littlejs-hallway.html', hue: 280 }
+];
+function cardFor(s){
+  const cv = document.createElement('canvas'); cv.width = 270; cv.height = 480;
+  const g = cv.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 270, 480);
+  grad.addColorStop(0, 'hsl(' + s.hue + ',45%,26%)'); grad.addColorStop(1, 'hsl(' + ((s.hue + 40) % 360) + ',50%,12%)');
+  g.fillStyle = grad; g.fillRect(0, 0, 270, 480);
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.strokeRect(10, 10, 250, 460);
+  g.fillStyle = '#e8ecf1'; g.textAlign = 'center';
+  g.font = 'bold 30px system-ui, sans-serif';
+  const words = s.label.split(' '); let lines = [], line = '';
+  for (const w of words){ if ((line + ' ' + w).trim().length > 12){ lines.push(line.trim()); line = w; } else line += ' ' + w; }
+  if (line.trim()) lines.push(line.trim());
+  lines.forEach((ln, i) => g.fillText(ln, 135, 215 + i * 38));
+  g.font = '15px system-ui, sans-serif'; g.fillStyle = 'rgba(232,236,241,.75)';
+  g.fillText('screenshot slot', 135, 400); g.fillText('double tap to open', 135, 424);
+  return cv.toDataURL();
+}
+let shotIdx = 0, shotTimer = 0;
+const monImg = document.getElementById('monimg');
+function showShot(i){
+  shotIdx = ((i % SHOTS.length) + SHOTS.length) % SHOTS.length;
+  const s = SHOTS[shotIdx];
+  monImg.src = s.img || cardFor(s);
+  document.getElementById('moncap').textContent = '📺 ' + s.label;
+  shotTimer = performance.now();
+}
+showShot(0);
+
+// --- the room: a workshop garage built from splats ---
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0; const DPR = Math.min(window.devicePixelRatio || 1, 2);
+function resize(){ W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; }
+window.addEventListener('resize', resize);
+const S = [];
+function P(x, y, z, col, jit, s, a){
+  S.push({ x, y, z,
+    r: Math.max(0, Math.min(255, col[0] + (Math.random() - .5) * jit)),
+    g: Math.max(0, Math.min(255, col[1] + (Math.random() - .5) * jit)),
+    b: Math.max(0, Math.min(255, col[2] + (Math.random() - .5) * jit)),
+    s: s || .07 + Math.random() * .08, a: a == null ? .95 : a });
+}
+function sheet(x0, x1, z0, z1, y, n, col, jit){ for (let i = 0; i < n; i++) P(x0 + Math.random() * (x1 - x0), y + (Math.random() - .5) * .02, z0 + Math.random() * (z1 - z0), col, jit); }
+function wallZ(z, x0, x1, y0, y1, n, col, jit){ for (let i = 0; i < n; i++) P(x0 + Math.random() * (x1 - x0), y0 + Math.random() * (y1 - y0), z + (Math.random() - .5) * .02, col, jit); }
+function wallX(x, z0, z1, y0, y1, n, col, jit){ for (let i = 0; i < n; i++) P(x + (Math.random() - .5) * .02, y0 + Math.random() * (y1 - y0), z0 + Math.random() * (z1 - z0), col, jit); }
+function box(cx, cy, cz, r, n, col, jit, flat, a){
+  for (let i = 0; i < n; i++){
+    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, rr = r * Math.cbrt(Math.random()), sq = Math.sqrt(1 - u * u);
+    P(cx + rr * sq * Math.cos(th), cy + (flat ? rr * u * .25 : rr * u), cz + rr * sq * Math.sin(th), col, jit, .05 + Math.random() * .09, a);
+  }
+}
+// shell: room x -3.5..3.5, z -2.75..2.75, height 2.7
+sheet(-3.5, 3.5, -2.75, 2.75, 0, 750, [110, 84, 58], 26);            // wooden floor
+sheet(-3.5, 3.5, -2.75, 2.75, 2.7, 260, [86, 84, 80], 12);           // ceiling
+wallZ(-2.75, -3.5, 3.5, 0, 2.7, 700, [150, 140, 124], 18);           // back wall
+wallZ(2.75, -3.5, 3.5, 0, 2.7, 620, [138, 130, 116], 18);             // front wall
+wallX(-3.5, -2.75, 2.75, 0, 2.7, 560, [142, 132, 118], 18);           // west wall (monitor wall)
+wallX(3.5, -2.75, 2.75, 0, 2.7, 560, [142, 132, 118], 18);            // east wall
+// workbench along the back wall (top y .92) + legs
+sheet(-2.3, 2.3, -2.72, -2.05, .92, 300, [122, 90, 58], 20);
+box(-2.15, .45, -2.6, .1, 30, [92, 68, 44], 14); box(2.15, .45, -2.6, .1, 30, [92, 68, 44], 14);
+box(-2.15, .45, -2.18, .1, 30, [92, 68, 44], 14); box(2.15, .45, -2.18, .1, 30, [92, 68, 44], 14);
+// cutting mat (the pad) + the quadcopter on it
+sheet(-.55, .55, -2.66, -2.14, .935, 130, [38, 118, 74], 14);
+box(0, 1.0, -2.4, .09, 46, [32, 168, 168], 18);                        // drone body (teal)
+[[-.26, -.26], [.26, -.26], [-.26, .26], [.26, .26]].forEach(o => {    // arms + props
+  box(o[0] * .55, 1.0, -2.4 + o[1] * .55, .06, 18, [32, 168, 168], 18);
+  box(o[0], 1.07, -2.4 + o[1], .13, 30, [196, 200, 204], 12, true, .55);
+});
+box(0, .965, -2.4, .05, 16, [30, 30, 34], 8);                          // battery under the body
+// 3D printer at the back-left of the bench (upright frame + bed)
+box(-1.75, 1.25, -2.55, .2, 90, [52, 54, 60], 12);
+sheet(-1.95, -1.55, -2.68, -2.42, .94, 40, [70, 72, 78], 10);
+// laptop at the back-right (base + glowing screen)
+sheet(1.35, 1.85, -2.6, -2.3, .935, 40, [40, 40, 46], 8);
+wallZ(-2.58, 1.35, 1.85, .95, 1.3, 90, [168, 214, 250], 16);
+// oscilloscope (bench, left of centre): box + green trace glow
+box(-.95, 1.05, -2.5, .13, 60, [64, 66, 72], 10);
+wallZ(-2.42, -1.05, -.85, 1.0, 1.14, 46, [90, 255, 160], 20);
+// drill press at the bench's left end (column + head)
+box(-2.05, 1.3, -2.4, .07, 44, [88, 90, 98], 10);
+box(-2.05, 1.62, -2.4, .11, 40, [70, 72, 80], 10);
+// pegboard above the bench (panel + tool dots)
+wallZ(-2.73, -1.5, 1.5, 1.5, 2.35, 260, [146, 104, 66], 14);
+for (let i = 0; i < 26; i++) box(-1.35 + Math.random() * 2.7, 1.62 + Math.random() * .6, -2.7, .035, 6, [58, 58, 64], 10);
+// fan on the back wall, right side (ring + hub)
+for (let i = 0; i < 90; i++){ const a = i / 90 * 6.2832; P(2.75 + Math.cos(a) * .34, 1.85 + Math.sin(a) * .34, -2.72, [120, 124, 130], 12, .06, .9); }
+box(2.75, 1.85, -2.7, .09, 26, [150, 154, 160], 10);
+// shelving on the east wall: 3 levels + boxes
+[.55, 1.15, 1.75].forEach(y => { sheet(3.14, 3.48, -1.6, .6, y, 70, [104, 80, 54], 14);
+  for (let i = 0; i < 5; i++) box(3.32, y + .17, -1.45 + i * .42, .15, 34, [120 + (i * 37) % 60, 96, 70], 22, true); });
+// window on the west wall, south of the monitor (bright)
+wallX(-3.48, .9, 2.1, 1.15, 2.25, 170, [228, 238, 248], 10);
+// doorway in the front wall (dark opening + light spill)
+wallZ(2.74, -2.6, -1.7, 0, 2.15, 90, [30, 30, 36], 8);
+sheet(-2.55, -1.75, 1.6, 2.7, .012, 60, [150, 138, 104], 18);
+// fire extinguisher by the door
+box(-1.45, .3, 2.5, .09, 44, [196, 44, 40], 14);
+// a stool mid-room
+box(1.5, .28, .6, .2, 60, [96, 70, 48], 16, true);
+box(1.5, .12, .6, .06, 20, [70, 52, 36], 12);
+
+// --- floor-walk camera: fixed eye height, position on the floor plane ---
+const EYE = 1.6;
+let pos = { x: 0, z: 1.95 }, head = 0, pitch = 0;   // start south, facing the bench (-z)
+const keys = {};
+function bindHold(id, name){
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); keys[name] = true; });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => keys[name] = false));
+}
+bindHold('bL', 'left'); bindHold('bR', 'right'); bindHold('bF', 'fwd'); bindHold('bB', 'back');
+window.addEventListener('keydown', e => { keys[{ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'fwd', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', KeyW: 'fwd', KeyS: 'back' }[e.code]] = true; });
+window.addEventListener('keyup', e => { keys[{ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'fwd', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', KeyW: 'fwd', KeyS: 'back' }[e.code]] = false; });
+let dragging = false, px = 0, py = 0;
+cv.addEventListener('pointerdown', e => { dragging = true; px = e.clientX; py = e.clientY; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!dragging) return;
+  head -= (e.clientX - px) * .005; pitch = Math.max(-.3, Math.min(.3, pitch + (e.clientY - py) * .003));
+  px = e.clientX; py = e.clientY; });
+cv.addEventListener('pointerup', () => dragging = false);
+function step(dt){
+  const turn = 1.9, walk = 1.7;
+  if (keys.left) head += turn * dt;
+  if (keys.right) head -= turn * dt;
+  const fx = -Math.sin(head), fz = -Math.cos(head);
+  let mx = 0, mz = 0;
+  if (keys.fwd){ mx += fx; mz += fz; }
+  if (keys.back){ mx -= fx; mz -= fz; }
+  pos.x += mx * walk * dt; pos.z += mz * walk * dt;
+  pos.x = Math.max(-3.15, Math.min(3.15, pos.x));
+  pos.z = Math.max(-2.4, Math.min(2.4, pos.z));
+  if (pos.z < -1.92 && Math.abs(pos.x) < 2.5) pos.z = -1.92;   // the bench blocks
+  if (Math.hypot(pos.x - 1.5, pos.z - .6) < .38){ const d = Math.hypot(pos.x - 1.5, pos.z - .6) || .01; pos.x = 1.5 + (pos.x - 1.5) / d * .38; pos.z = .6 + (pos.z - .6) / d * .38; }
+}
+
+// --- projection shared by the splats and the monitor ---
+function basis(){
+  const fx = -Math.sin(head), fz = -Math.cos(head);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const fwd = { x: fx * cp, y: sp, z: fz * cp };
+  let rgt = { x: -fwd.z, y: 0, z: fwd.x }; const rl = Math.hypot(rgt.x, rgt.z) || 1; rgt.x /= rl; rgt.z /= rl;
+  const up = { x: rgt.y * fwd.z - rgt.z * fwd.y, y: rgt.z * fwd.x - rgt.x * fwd.z, z: rgt.x * fwd.y - rgt.y * fwd.x };
+  return { fwd, rgt, up };
+}
+function project(p, B, focal){
+  const dx = p.x - pos.x, dy = p.y - EYE, dz = p.z - pos.z;
+  const zc = dx * B.fwd.x + dy * B.fwd.y + dz * B.fwd.z;
+  if (zc < .3) return null;
+  const xc = dx * B.rgt.x + dy * B.rgt.y + dz * B.rgt.z, yc = dx * B.up.x + dy * B.up.y + dz * B.up.z;
+  return { x: W / 2 + focal * xc / zc, y: H / 2 - focal * yc / zc, z: zc };
+}
+// monitor: west wall, 9:16 portrait (0.81 wide x 1.44 high), centre y 1.55
+const MON = { x: -3.46, cy: 1.55, cz: -.5, w: .81, h: 1.44 };
+function homography(src, dst){
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++){
+    const x = src[i][0], y = src[i][1], X = dst[i][0], Y = dst[i][1];
+    A.push([x, y, 1, 0, 0, 0, -X * x, -X * y]); b.push(X);
+    A.push([0, 0, 0, x, y, 1, -Y * x, -Y * y]); b.push(Y);
+  }
+  for (let c = 0; c < 8; c++){
+    let piv = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+    const ta = A[c]; A[c] = A[piv]; A[piv] = ta; const tb = b[c]; b[c] = b[piv]; b[piv] = tb;
+    const d = A[c][c] || 1e-9;
+    for (let r = 0; r < 8; r++){ if (r === c) continue; const f = A[r][c] / d;
+      for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  const h = []; for (let i = 0; i < 8; i++) h.push(b[i] / (A[i][i] || 1e-9));
+  return h;
+}
+const monEl = document.getElementById('mon'), capEl = document.getElementById('moncap');
+function drawMonitor(B, focal){
+  const hw = MON.w / 2, hh = MON.h / 2;
+  const corners = [
+    { x: MON.x, y: MON.cy + hh, z: MON.cz + hw }, { x: MON.x, y: MON.cy + hh, z: MON.cz - hw },
+    { x: MON.x, y: MON.cy - hh, z: MON.cz - hw }, { x: MON.x, y: MON.cy - hh, z: MON.cz + hw }];
+  const pts = corners.map(p => project(p, B, focal));
+  if (pts.some(p => !p)){ monEl.style.display = 'none'; capEl.style.display = 'none'; return; }
+  const wpx = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  if (wpx < 26){ monEl.style.display = 'none'; capEl.style.display = 'none'; return; }
+  const h = homography([[0, 0], [270, 0], [270, 480], [0, 480]], pts.map(p => [p.x, p.y]));
+  monEl.style.display = 'block';
+  monEl.style.transform = 'matrix3d(' + [h[0], h[3], 0, h[6], h[1], h[4], 0, h[7], 0, 0, 1, 0, h[2], h[5], 0, 1].join(',') + ')';
+  monEl.style.pointerEvents = wpx > 70 ? 'auto' : 'none';
+  capEl.style.display = 'block';
+  capEl.style.left = (pts[3].x) + 'px'; capEl.style.top = (pts[3].y + 6) + 'px';
+}
+let lastTapMon = 0;
+monEl.addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  const now = Date.now();
+  if (now - lastTapMon < 350){ window.open(SHOTS[shotIdx].link, '_blank'); lastTapMon = 0; }
+  else { lastTapMon = now; showShot(shotIdx + 1); }
+});
+
+// --- render loop ---
+const t0 = performance.now(); let lastT = t0;
+function frame(now){
+  resize();
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  step(dt);
+  if (now - shotTimer > 6000) showShot(shotIdx + 1);
+  const shown = Math.min(S.length, Math.floor(S.length * Math.min(1, (now - t0) / 1800)));
+  document.getElementById('n').textContent = shown < S.length ? ('streaming splats: ' + shown + ' / ' + S.length) : ('stream complete: ' + S.length + ' splats');
+  const B = basis(), focal = H * 1.05;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#0b0e13'; ctx.fillRect(0, 0, W, H);
+  const pts = [];
+  for (let i = 0; i < shown; i++){
+    const q = project(S[i], B, focal);
+    if (q) pts.push({ x: q.x, y: q.y, z: q.z, r: focal * S[i].s / q.z, p: S[i] });
+  }
+  pts.sort((a, b) => b.z - a.z);
+  for (const q of pts){
+    if (q.r < .4) continue;
+    const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r);
+    const col = 'rgba(' + (q.p.r|0) + ',' + (q.p.g|0) + ',' + (q.p.b|0) + ',';
+    g.addColorStop(0, col + (q.p.a * .85) + ')'); g.addColorStop(1, col + '0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.2832); ctx.fill();
+  }
+  drawMonitor(B, focal);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>
