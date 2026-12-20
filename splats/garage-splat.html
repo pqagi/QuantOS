@@ -1,155 +1,195 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>🚗🔧 The Garage — QuantOS workshop splat</title>
+<title>🚗🔧 The Garage — QuantOS workshop</title>
 <style>
-html,body{margin:0;height:100%;background:#0b0e13;color:#e8ecf1;font-family:system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#14161a;color:#e8ecf1;font-family:system-ui,sans-serif;overflow:hidden}
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#hud{position:absolute;left:10px;top:8px;font-size:12px;opacity:.9;pointer-events:none;text-shadow:0 1px 3px #000}
-#mon{position:absolute;left:0;top:0;width:270px;height:480px;transform-origin:0 0;overflow:hidden;background:#111;border:3px solid #22262c;border-radius:4px;display:none}
-#mon img{width:100%;height:100%;object-fit:cover;display:block}
-#moncap{position:absolute;left:0;top:0;font-size:11px;background:rgba(5,8,12,.75);padding:2px 7px;border-radius:8px;display:none;pointer-events:none;white-space:nowrap}
+#hud{position:absolute;left:10px;top:8px;font-size:12px;opacity:.92;pointer-events:none;text-shadow:0 1px 3px #000;max-width:70vw}
+#msg{color:#ffd98a}
+#up{position:absolute;right:10px;top:8px;padding:10px 13px;border-radius:10px;border:1px solid #3a4a5f;background:rgba(27,38,53,.88);color:#e8ecf1;font-size:14px}
+#mon{position:absolute;left:0;top:0;width:270px;height:480px;transform-origin:0 0;overflow:hidden;background:#0c0e11;border:3px solid #22262c;border-radius:4px;display:none}
+#grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:100%;height:100%}
+.cell{position:relative;overflow:hidden;border:1px solid #22262c;background:#171a1f}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.cell .lab{position:absolute;left:0;right:0;bottom:0;font-size:12px;padding:3px 6px;background:rgba(5,8,12,.72);color:#e8ecf1;white-space:nowrap;overflow:hidden}
+.cell .card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:19px;font-weight:600;padding:8px;color:#e8ecf1}
 #pad{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
-#pad button{width:60px;height:60px;border-radius:50%;border:1px solid #3a4a5f;background:rgba(27,38,53,.82);color:#e8ecf1;font-size:23px;touch-action:none;-webkit-user-select:none;user-select:none}
+#pad button{width:60px;height:60px;border-radius:50%;border:1px solid #3a4a5f;background:rgba(27,38,53,.85);color:#e8ecf1;font-size:23px;touch-action:none;-webkit-user-select:none;user-select:none}
 #pad button:active{background:#2c4258}
+#vert{position:absolute;right:12px;bottom:96px;display:none;flex-direction:column;gap:10px}
+#vert button{width:52px;height:52px;border-radius:50%;border:1px solid #3a4a5f;background:rgba(27,38,53,.85);color:#e8ecf1;font-size:20px;touch-action:none}
+#mode{position:absolute;right:12px;bottom:24px;display:none;padding:12px 14px;border-radius:10px;border:1px solid #3a4a5f;background:rgba(27,38,53,.88);color:#e8ecf1;font-size:15px}
+#layer{position:fixed;inset:0;z-index:60;background:#000;display:none}
+#layer iframe{width:100%;height:100%;border:0}
+#layer button{position:absolute;right:10px;top:10px;z-index:61;padding:10px 14px;border-radius:10px;border:1px solid #3a4a5f;background:rgba(27,38,53,.9);color:#e8ecf1;font-size:15px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hud">the garage · workshop interior · <span id="n">streaming splats: 0</span><br>drag to look · buttons or WASD to walk · the floor only<br>monitor on the west wall: tap = next shot · double tap = open its link</div>
-<div id="mon"><img id="monimg" alt="monitor"></div>
-<div id="moncap"></div>
+<div id="hud">the garage · the video's workshop, solid surfaces · floor-walk only<br>drag to look · pad or WASD to walk · monitor (west wall): tap a cell to cross<br><span id="msg"></span></div>
+<button id="up">⬆ addon</button>
+<input id="upf" type="file" accept=".json,application/json" style="display:none">
+<div id="mon"><div id="grid"></div></div>
 <div id="pad">
   <button id="bL">◀</button><button id="bF">▲</button><button id="bB">▼</button><button id="bR">▶</button>
 </div>
+<div id="vert"><button id="bU">⤒</button><button id="bD">⤓</button></div>
+<button id="mode">🚶 walking</button>
+<div id="layer"><button id="lclose">✕ close</button><iframe id="lframe" allow="accelerometer;gyroscope;magnetometer"></iframe></div>
 <script>
 "use strict";
-// --- the monitor feed: screenshots with links. Add an entry with an
-// "img" URL and that screenshot renders on the wall monitor; without
-// one, a labelled card is generated. Tap cycles, double tap opens.
+// ============ the monitor feed: a 2x2 grid of screenshots with links.
+// The monitor is a departure gate (2x2 = the crossing grid): tap a
+// cell and you cross to its link. An entry with "img" renders that
+// screenshot; without one, a labelled card is generated.
 const SHOTS = [
   { label: '🚪 The Gate', link: 'https://pqagi.github.io/QuantOS/splats/littlejs-gate.html', hue: 210 },
   { label: '🌉 Bridge Run 🚗', link: 'https://pqagi.github.io/QuantOS/splats/bridge-run.html', hue: 150 },
-  { label: '🖼 The Hallway', link: 'https://pqagi.github.io/QuantOS/splats/littlejs-hallway.html', hue: 280 }
+  { label: '🖼 The Hallway', link: 'https://pqagi.github.io/QuantOS/splats/littlejs-hallway.html', hue: 280 },
+  { label: '📺 The TV', link: 'https://quantos.one/splats/tv-parent.html', hue: 20 }
 ];
-function cardFor(s){
-  const cv = document.createElement('canvas'); cv.width = 270; cv.height = 480;
+function cardFor(s, w, h){
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 270, 480);
+  const grad = g.createLinearGradient(0, 0, w, h);
   grad.addColorStop(0, 'hsl(' + s.hue + ',45%,26%)'); grad.addColorStop(1, 'hsl(' + ((s.hue + 40) % 360) + ',50%,12%)');
-  g.fillStyle = grad; g.fillRect(0, 0, 270, 480);
-  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.strokeRect(10, 10, 250, 460);
-  g.fillStyle = '#e8ecf1'; g.textAlign = 'center';
-  g.font = 'bold 30px system-ui, sans-serif';
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.strokeRect(7, 7, w - 14, h - 14);
+  g.fillStyle = '#e8ecf1'; g.textAlign = 'center'; g.font = 'bold 21px system-ui, sans-serif';
   const words = s.label.split(' '); let lines = [], line = '';
-  for (const w of words){ if ((line + ' ' + w).trim().length > 12){ lines.push(line.trim()); line = w; } else line += ' ' + w; }
+  for (const wd of words){ if ((line + ' ' + wd).trim().length > 10){ lines.push(line.trim()); line = wd; } else line += ' ' + wd; }
   if (line.trim()) lines.push(line.trim());
-  lines.forEach((ln, i) => g.fillText(ln, 135, 215 + i * 38));
-  g.font = '15px system-ui, sans-serif'; g.fillStyle = 'rgba(232,236,241,.75)';
-  g.fillText('screenshot slot', 135, 400); g.fillText('double tap to open', 135, 424);
+  lines.forEach((ln, i) => g.fillText(ln, w / 2, h / 2 - 10 + i * 27));
   return cv.toDataURL();
 }
-let shotIdx = 0, shotTimer = 0;
-const monImg = document.getElementById('monimg');
-function showShot(i){
-  shotIdx = ((i % SHOTS.length) + SHOTS.length) % SHOTS.length;
-  const s = SHOTS[shotIdx];
-  monImg.src = s.img || cardFor(s);
-  document.getElementById('moncap').textContent = '📺 ' + s.label;
-  shotTimer = performance.now();
-}
-showShot(0);
+const gridEl = document.getElementById('grid');
+SHOTS.forEach(s => {
+  const cell = document.createElement('div'); cell.className = 'cell';
+  if (s.img){ const im = document.createElement('img'); im.src = s.img; im.alt = s.label; cell.appendChild(im); }
+  else { const cd = document.createElement('div'); cd.className = 'card'; cd.style.background = 'center/cover url(' + cardFor(s, 270, 480) + ')'; cell.appendChild(cd); }
+  const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = s.label; cell.appendChild(lab);
+  if (s.link) cell.addEventListener('pointerdown', e => { e.stopPropagation(); window.open(s.link, '_blank'); });
+  gridEl.appendChild(cell);
+});
 
-// --- the room: a workshop garage built from splats ---
+// ============ solid-surface renderer ============
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 let W = 0, H = 0; const DPR = Math.min(window.devicePixelRatio || 1, 2);
 function resize(){ W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; }
 window.addEventListener('resize', resize);
-const S = [];
-function P(x, y, z, col, jit, s, a){
-  S.push({ x, y, z,
-    r: Math.max(0, Math.min(255, col[0] + (Math.random() - .5) * jit)),
-    g: Math.max(0, Math.min(255, col[1] + (Math.random() - .5) * jit)),
-    b: Math.max(0, Math.min(255, col[2] + (Math.random() - .5) * jit)),
-    s: s || .07 + Math.random() * .08, a: a == null ? .95 : a });
+const FACES = [], LINES = [], DOTS = [], TEXTS = [];
+function quad(pts, color){ FACES.push({ pts, color }); }
+function box(cx, cy, cz, w, h, d, cTop, cSide, cFront){
+  const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2;
+  quad([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], cTop);
+  quad([[x0, y0, z0], [x0, y0, z1], [x1, y0, z1], [x1, y0, z0]], '#2a2c30');
+  quad([[x0, y0, z1], [x0, y1, z1], [x1, y1, z1], [x1, y0, z1]], cFront);
+  quad([[x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z0]], cFront);
+  quad([[x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [x1, y0, z0]], cSide);
+  quad([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], cSide);
 }
-function sheet(x0, x1, z0, z1, y, n, col, jit){ for (let i = 0; i < n; i++) P(x0 + Math.random() * (x1 - x0), y + (Math.random() - .5) * .02, z0 + Math.random() * (z1 - z0), col, jit); }
-function wallZ(z, x0, x1, y0, y1, n, col, jit){ for (let i = 0; i < n; i++) P(x0 + Math.random() * (x1 - x0), y0 + Math.random() * (y1 - y0), z + (Math.random() - .5) * .02, col, jit); }
-function wallX(x, z0, z1, y0, y1, n, col, jit){ for (let i = 0; i < n; i++) P(x + (Math.random() - .5) * .02, y0 + Math.random() * (y1 - y0), z0 + Math.random() * (z1 - z0), col, jit); }
-function box(cx, cy, cz, r, n, col, jit, flat, a){
-  for (let i = 0; i < n; i++){
-    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, rr = r * Math.cbrt(Math.random()), sq = Math.sqrt(1 - u * u);
-    P(cx + rr * sq * Math.cos(th), cy + (flat ? rr * u * .25 : rr * u), cz + rr * sq * Math.sin(th), col, jit, .05 + Math.random() * .09, a);
-  }
-}
-// shell: room x -3.5..3.5, z -2.75..2.75, height 2.7
-sheet(-3.5, 3.5, -2.75, 2.75, 0, 750, [110, 84, 58], 26);            // wooden floor
-sheet(-3.5, 3.5, -2.75, 2.75, 2.7, 260, [86, 84, 80], 12);           // ceiling
-wallZ(-2.75, -3.5, 3.5, 0, 2.7, 700, [150, 140, 124], 18);           // back wall
-wallZ(2.75, -3.5, 3.5, 0, 2.7, 620, [138, 130, 116], 18);             // front wall
-wallX(-3.5, -2.75, 2.75, 0, 2.7, 560, [142, 132, 118], 18);           // west wall (monitor wall)
-wallX(3.5, -2.75, 2.75, 0, 2.7, 560, [142, 132, 118], 18);            // east wall
-// workbench along the back wall (top y .92) + legs
-sheet(-2.3, 2.3, -2.72, -2.05, .92, 300, [122, 90, 58], 20);
-box(-2.15, .45, -2.6, .1, 30, [92, 68, 44], 14); box(2.15, .45, -2.6, .1, 30, [92, 68, 44], 14);
-box(-2.15, .45, -2.18, .1, 30, [92, 68, 44], 14); box(2.15, .45, -2.18, .1, 30, [92, 68, 44], 14);
-// cutting mat (the pad) + the quadcopter on it
-sheet(-.55, .55, -2.66, -2.14, .935, 130, [38, 118, 74], 14);
-box(0, 1.0, -2.4, .09, 46, [32, 168, 168], 18);                        // drone body (teal)
-[[-.26, -.26], [.26, -.26], [-.26, .26], [.26, .26]].forEach(o => {    // arms + props
-  box(o[0] * .55, 1.0, -2.4 + o[1] * .55, .06, 18, [32, 168, 168], 18);
-  box(o[0], 1.07, -2.4 + o[1], .13, 30, [196, 200, 204], 12, true, .55);
-});
-box(0, .965, -2.4, .05, 16, [30, 30, 34], 8);                          // battery under the body
-// 3D printer at the back-left of the bench (upright frame + bed)
-box(-1.75, 1.25, -2.55, .2, 90, [52, 54, 60], 12);
-sheet(-1.95, -1.55, -2.68, -2.42, .94, 40, [70, 72, 78], 10);
-// laptop at the back-right (base + glowing screen)
-sheet(1.35, 1.85, -2.6, -2.3, .935, 40, [40, 40, 46], 8);
-wallZ(-2.58, 1.35, 1.85, .95, 1.3, 90, [168, 214, 250], 16);
-// oscilloscope (bench, left of centre): box + green trace glow
-box(-.95, 1.05, -2.5, .13, 60, [64, 66, 72], 10);
-wallZ(-2.42, -1.05, -.85, 1.0, 1.14, 46, [90, 255, 160], 20);
-// drill press at the bench's left end (column + head)
-box(-2.05, 1.3, -2.4, .07, 44, [88, 90, 98], 10);
-box(-2.05, 1.62, -2.4, .11, 40, [70, 72, 80], 10);
-// pegboard above the bench (panel + tool dots)
-wallZ(-2.73, -1.5, 1.5, 1.5, 2.35, 260, [146, 104, 66], 14);
-for (let i = 0; i < 26; i++) box(-1.35 + Math.random() * 2.7, 1.62 + Math.random() * .6, -2.7, .035, 6, [58, 58, 64], 10);
-// fan on the back wall, right side (ring + hub)
-for (let i = 0; i < 90; i++){ const a = i / 90 * 6.2832; P(2.75 + Math.cos(a) * .34, 1.85 + Math.sin(a) * .34, -2.72, [120, 124, 130], 12, .06, .9); }
-box(2.75, 1.85, -2.7, .09, 26, [150, 154, 160], 10);
-// shelving on the east wall: 3 levels + boxes
-[.55, 1.15, 1.75].forEach(y => { sheet(3.14, 3.48, -1.6, .6, y, 70, [104, 80, 54], 14);
-  for (let i = 0; i < 5; i++) box(3.32, y + .17, -1.45 + i * .42, .15, 34, [120 + (i * 37) % 60, 96, 70], 22, true); });
-// window on the west wall, south of the monitor (bright)
-wallX(-3.48, .9, 2.1, 1.15, 2.25, 170, [228, 238, 248], 10);
-// doorway in the front wall (dark opening + light spill)
-wallZ(2.74, -2.6, -1.7, 0, 2.15, 90, [30, 30, 36], 8);
-sheet(-2.55, -1.75, 1.6, 2.7, .012, 60, [150, 138, 104], 18);
-// fire extinguisher by the door
-box(-1.45, .3, 2.5, .09, 44, [196, 44, 40], 14);
-// a stool mid-room
-box(1.5, .28, .6, .2, 60, [96, 70, 48], 16, true);
-box(1.5, .12, .6, .06, 20, [70, 52, 36], 12);
+function line(a, b, color, wdt){ LINES.push({ a, b, color, wdt: wdt || 2 }); }
+function dot(p, color, r){ DOTS.push({ p, color, r: r || .012 }); }
 
-// --- floor-walk camera: fixed eye height, position on the floor plane ---
+// ---- the room shell (x -3.5..3.5, z -2.75..2.75, h 2.7) ----
+quad([[-3.5, 0, -2.75], [3.5, 0, -2.75], [3.5, 0, 2.75], [-3.5, 0, 2.75]], '#c8a06a');            // wood floor
+quad([[-3.5, 0, -2.75], [-3.5, 0, 2.75], [-3.14, 0, 2.75], [-3.14, 0, -2.75]], '#b3aa9c');       // terrazzo borders
+quad([[3.14, 0, -2.75], [3.5, 0, -2.75], [3.5, 0, 2.75], [3.14, 0, 2.75]], '#b3aa9c');
+quad([[-3.14, 0, 2.39], [3.14, 0, 2.39], [3.14, 0, 2.75], [-3.14, 0, 2.75]], '#b3aa9c');
+quad([[-3.5, 2.7, 2.75], [3.5, 2.7, 2.75], [3.5, 2.7, -2.75], [-3.5, 2.7, -2.75]], '#d8d4c8');    // ceiling
+box(0, 2.58, 0, 7.0, .16, .22, '#5a6068', '#4c5158', '#565b62');                                  // ceiling truss
+function wallBand(z, flip){
+  quad([[-3.5, 1.06, z], [3.5, 1.06, z], [3.5, 2.7, z], [-3.5, 2.7, z]], '#e8e0cc');
+  quad([[-3.5, 1.0, z], [3.5, 1.0, z], [3.5, 1.06, z], [-3.5, 1.06, z]], '#4a4a44');
+  quad([[-3.5, 0, z], [3.5, 0, z], [3.5, 1.0, z], [-3.5, 1.0, z]], '#8a9484');
+}
+wallBand(-2.75); wallBand(2.75);
+function wallBandX(x){
+  quad([[x, 1.06, -2.75], [x, 1.06, 2.75], [x, 2.7, 2.75], [x, 2.7, -2.75]], '#e8e0cc');
+  quad([[x, 1.0, -2.75], [x, 1.0, 2.75], [x, 1.06, 2.75], [x, 1.06, -2.75]], '#4a4a44');
+  quad([[x, 0, -2.75], [x, 0, 2.75], [x, 1.0, 2.75], [x, 1.0, -2.75]], '#8a9484');
+}
+wallBandX(-3.5); wallBandX(3.5);
+for (let i = 0; i < 9; i++) line([-3.14 + i * .78, .005, -2.75], [-3.14 + i * .78, .005, 2.75], '#a87f4f', 2);  // floor plank seams
+for (let i = 0; i < 26; i++) dot([-3.3 + Math.random() * 6.6, .004, -2.6 + Math.random() * .3], '#8f867a', .01); // terrazzo speckle
+
+// ---- workbench (back wall) + boxes under it ----
+box(0, .9, -2.4, 4.6, .07, .7, '#d9b078', '#b08d54', '#c49a5e');
+[[-2.15, -2.66], [2.15, -2.66], [-2.15, -2.14], [2.15, -2.14]].forEach(o => box(o[0], .43, o[1], .09, .86, .09, '#4c5158', '#41454b', '#484c52'));
+box(0, .18, -2.4, 4.4, .05, .6, '#6a7076', '#565b61', '#5f646a');                                   // lower shelf
+box(-1.45, .44, -2.4, 1.05, .48, .55, '#e6ddc4', '#cfc4a4', '#ddd2b2');                            // cream box
+box(-1.45, .71, -2.4, 1.09, .07, .58, '#9db38a', '#8aa578', '#93ac80');                            // green lid
+box(-.25, .44, -2.4, 1.05, .48, .55, '#e6ddc4', '#cfc4a4', '#ddd2b2');
+box(-.25, .71, -2.4, 1.09, .07, .58, '#b56a5a', '#a05a4c', '#ac6252');                              // red lid
+box(1.05, .44, -2.4, 1.3, .48, .55, '#cfa96f', '#b8935a', '#c29e64');                              // cardboard box
+// cutting mat on the bench (the pad)
+quad([[-.6, .94, -2.68], [.6, .94, -2.68], [.6, .94, -2.12], [-.6, .94, -2.12]], '#3f4448');
+for (let i = 1; i < 6; i++) line([-.6 + i * .2, .945, -2.68], [-.6 + i * .2, .945, -2.12], '#6a7076', 1);
+for (let i = 1; i < 3; i++) line([-.6, .945, -2.68 + i * .19], [.6, .945, -2.68 + i * .19], '#6a7076', 1);
+// 3D printer + filament spool + laptop + oscilloscope on the bench
+box(-1.8, 1.22, -2.52, .5, .56, .42, '#3c4046', '#33373d', '#383c42');
+box(-1.8, .99, -2.52, .44, .04, .36, '#565b61', '#4c5158', '#52565c');
+box(-1.8, 1.56, -2.52, .5, .07, .42, '#3c4046', '#33373d', '#383c42');
+box(-1.22, 1.16, -2.52, .3, .3, .1, '#d9b078', '#c49a5e', '#d0a668');                              // spool (side view box)
+quad([[-1.22, 1.16, -2.46], [-1.13, 1.16, -2.46], [-1.13, 1.25, -2.46], [-1.22, 1.25, -2.46]], '#3a3d42');
+box(1.55, .96, -2.48, .52, .03, .34, '#33363c', '#2b2e33', '#303338');                             // laptop base
+quad([[1.29, 1.32, -2.62], [1.81, 1.32, -2.62], [1.81, .98, -2.62], [1.29, .98, -2.62]], '#20242c'); // laptop screen
+line([1.44, 1.08, -2.615], [1.66, 1.24, -2.615], '#9fd8e8', 2); line([1.66, 1.08, -2.615], [1.44, 1.24, -2.615], '#9fd8e8', 2);
+[[1.44, 1.24], [1.66, 1.24], [1.44, 1.08], [1.66, 1.08]].forEach(o => dot([o[0], o[1], -2.615], '#9fd8e8', .014));
+box(2.05, 1.08, -2.5, .34, .26, .3, '#3a3d42', '#32353a', '#36393f');                              // oscilloscope
+quad([[1.93, 1.19, -2.34], [2.1, 1.19, -2.34], [2.1, 1.05, -2.34], [1.93, 1.05, -2.34]], '#1d2b22');
+[[1.94, 1.12], [1.98, 1.17], [2.02, 1.08], [2.06, 1.15], [2.09, 1.11]].reduce((a, b) => { line([a[0], a[1], -2.335], [b[0], b[1], -2.335], '#8fe3a8', 2); return b; });
+// pegboard + tools above the bench
+quad([[-1.6, 1.5, -2.73], [1.6, 1.5, -2.73], [1.6, 2.4, -2.73], [-1.6, 2.4, -2.73]], '#ddd3b8');
+for (let ix = 0; ix < 15; ix++) for (let iy = 0; iy < 5; iy++) dot([-1.45 + ix * .21, 1.6 + iy * .19, -2.725], '#b0a582', .008);
+box(-.9, 1.95, -2.7, .07, .42, .03, '#5a5e52', '#4c5044', '#54584c');                              // wrench silhouette
+box(.1, 2.0, -2.7, .5, .06, .03, '#5a5e52', '#4c5044', '#54584c');                                 // saw bar
+box(.85, 1.9, -2.7, .08, .3, .03, '#5a5e52', '#4c5044', '#54584c');                                // pliers
+// FOLLOW US sign (from his frame)
+quad([[2.35, 1.52, -2.73], [3.25, 1.52, -2.73], [3.25, 1.94, -2.73], [2.35, 1.94, -2.73]], '#efe8d2');
+TEXTS.push({ p: [2.8, 1.74, -2.72], text: 'FOLLOW US', color: '#6a5a3a', size: .11 });
+// shelving on the east wall + extinguisher
+[.5, 1.1, 1.7].forEach(y => { box(3.3, y, -.5, .36, .05, 2.2, '#7a7f85', '#666b71', '#70747a'); });
+box(3.3, .95, -1.35, .3, .85, .05, '#666b71', '#595e64', '#60646a'); box(3.3, .95, .35, .3, .85, .05, '#666b71', '#595e64', '#60646a');
+box(3.3, 1.95, -1.2, .3, .42, .6, '#cfa96f', '#b8935a', '#c29e64');
+box(3.3, 1.93, -.45, .3, .38, .55, '#e6ddc4', '#cfc4a4', '#ddd2b2');
+box(3.3, 1.32, -.9, .3, .36, .8, '#9db38a', '#8aa578', '#93ac80');
+box(3.3, 1.32, .05, .3, .36, .7, '#b56a5a', '#a05a4c', '#ac6252');
+box(3.3, .72, -.7, .3, .36, .9, '#d9b078', '#c49a5e', '#d0a668');
+box(3.28, .3, 1.35, .17, .55, .17, '#c03a30', '#a82f27', '#b5342c');                              // fire extinguisher
+box(3.28, .62, 1.35, .06, .12, .06, '#3a3d42', '#32353a', '#36393f');
+// window on the west wall (south of the monitor): frame + 6 panes
+quad([[-3.48, 1.1, .95], [-3.48, 1.1, 2.15], [-3.48, 2.3, 2.15], [-3.48, 2.3, .95]], '#6a6e63');
+for (let ix = 0; ix < 2; ix++) for (let iy = 0; iy < 3; iy++)
+  quad([[-3.47, 1.18 + iy * .38, 1.02 + ix * .55], [-3.47, 1.18 + iy * .38, 1.5 + ix * .55], [-3.47, 1.48 + iy * .38, 1.5 + ix * .55], [-3.47, 1.48 + iy * .38, 1.02 + ix * .55]], '#dfeaf2');
+// doorway in the front wall + light spill
+quad([[-2.6, 0, 2.74], [-1.7, 0, 2.74], [-1.7, 2.15, 2.74], [-2.6, 2.15, 2.74]], '#2c2c30');
+quad([[-2.55, .006, 1.5], [-1.75, .006, 1.5], [-1.85, .006, 2.7], [-2.45, .006, 2.7]], '#e2d5ae');
+// a stool mid-room
+box(1.5, .5, .6, .44, .06, .44, '#8a6a44', '#75582f', '#7d6038');
+box(1.5, .24, .6, .07, .48, .07, '#6a5133', '#59432a', '#60492e');
+
+// ============ floor-walk camera (as v1: floor only, fixed eye) ============
 const EYE = 1.6;
-let pos = { x: 0, z: 1.95 }, head = 0, pitch = 0;   // start south, facing the bench (-z)
+let pos = { x: 0, z: 1.95 }, head = 0, pitch = 0;
 const keys = {};
+let assetMode = false;
 function bindHold(id, name){
   const el = document.getElementById(id);
   el.addEventListener('pointerdown', e => { e.preventDefault(); keys[name] = true; });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => keys[name] = false));
 }
 bindHold('bL', 'left'); bindHold('bR', 'right'); bindHold('bF', 'fwd'); bindHold('bB', 'back');
-window.addEventListener('keydown', e => { keys[{ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'fwd', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', KeyW: 'fwd', KeyS: 'back' }[e.code]] = true; });
-window.addEventListener('keyup', e => { keys[{ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'fwd', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', KeyW: 'fwd', KeyS: 'back' }[e.code]] = false; });
+bindHold('bU', 'up'); bindHold('bD', 'down');
+const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'fwd', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', KeyW: 'fwd', KeyS: 'back', KeyR: 'up', KeyF: 'down' };
+window.addEventListener('keydown', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = true; });
+window.addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 let dragging = false, px = 0, py = 0;
 cv.addEventListener('pointerdown', e => { dragging = true; px = e.clientX; py = e.clientY; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { if (!dragging) return;
   head -= (e.clientX - px) * .005; pitch = Math.max(-.3, Math.min(.3, pitch + (e.clientY - py) * .003));
   px = e.clientX; py = e.clientY; });
 cv.addEventListener('pointerup', () => dragging = false);
-function step(dt){
+function stepWalk(dt){
   const turn = 1.9, walk = 1.7;
   if (keys.left) head += turn * dt;
   if (keys.right) head -= turn * dt;
@@ -160,27 +200,44 @@ function step(dt){
   pos.x += mx * walk * dt; pos.z += mz * walk * dt;
   pos.x = Math.max(-3.15, Math.min(3.15, pos.x));
   pos.z = Math.max(-2.4, Math.min(2.4, pos.z));
-  if (pos.z < -1.92 && Math.abs(pos.x) < 2.5) pos.z = -1.92;   // the bench blocks
+  if (pos.z < -1.92 && Math.abs(pos.x) < 2.5) pos.z = -1.92;
   if (Math.hypot(pos.x - 1.5, pos.z - .6) < .38){ const d = Math.hypot(pos.x - 1.5, pos.z - .6) || .01; pos.x = 1.5 + (pos.x - 1.5) / d * .38; pos.z = .6 + (pos.z - .6) / d * .38; }
 }
 
-// --- projection shared by the splats and the monitor ---
+// ============ projection with near-plane clipping ============
 function basis(){
   const fx = -Math.sin(head), fz = -Math.cos(head);
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   const fwd = { x: fx * cp, y: sp, z: fz * cp };
-  let rgt = { x: -fwd.z, y: 0, z: fwd.x }; const rl = Math.hypot(rgt.x, rgt.z) || 1; rgt.x /= rl; rgt.z /= rl;
+  const rgt = { x: -fwd.z, y: 0, z: fwd.x };
+  const rl = Math.hypot(rgt.x, rgt.z) || 1; rgt.x /= rl; rgt.z /= rl;
   const up = { x: rgt.y * fwd.z - rgt.z * fwd.y, y: rgt.z * fwd.x - rgt.x * fwd.z, z: rgt.x * fwd.y - rgt.y * fwd.x };
   return { fwd, rgt, up };
 }
-function project(p, B, focal){
-  const dx = p.x - pos.x, dy = p.y - EYE, dz = p.z - pos.z;
-  const zc = dx * B.fwd.x + dy * B.fwd.y + dz * B.fwd.z;
-  if (zc < .3) return null;
-  const xc = dx * B.rgt.x + dy * B.rgt.y + dz * B.rgt.z, yc = dx * B.up.x + dy * B.up.y + dz * B.up.z;
-  return { x: W / 2 + focal * xc / zc, y: H / 2 - focal * yc / zc, z: zc };
+const NEAR = .25;
+function toCam(p, B){
+  const dx = p[0] - pos.x, dy = p[1] - EYE, dz = p[2] - pos.z;
+  return [dx * B.rgt.x + dy * B.rgt.y + dz * B.rgt.z,
+          dx * B.up.x + dy * B.up.y + dz * B.up.z,
+          dx * B.fwd.x + dy * B.fwd.y + dz * B.fwd.z];
 }
-// monitor: west wall, 9:16 portrait (0.81 wide x 1.44 high), centre y 1.55
+function clipPoly(poly){
+  const out = [];
+  for (let i = 0; i < poly.length; i++){
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const ain = a[2] >= NEAR, bin = b[2] >= NEAR;
+    if (ain) out.push(a);
+    if (ain !== bin){
+      const t = (NEAR - a[2]) / (b[2] - a[2]);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]);
+    }
+  }
+  return out;
+}
+function proj(c, focal){ return [W / 2 + focal * c[0] / c[2], H / 2 - focal * c[1] / c[2], c[2]]; }
+function projectPt(p, B, focal){ const c = toCam(p, B); return c[2] < NEAR ? null : proj(c, focal); }
+
+// ============ the wall monitor (2x2 grid inside, warped on the wall) ============
 const MON = { x: -3.46, cy: 1.55, cz: -.5, w: .81, h: 1.44 };
 function homography(src, dst){
   const A = [], b = [];
@@ -199,55 +256,167 @@ function homography(src, dst){
   const h = []; for (let i = 0; i < 8; i++) h.push(b[i] / (A[i][i] || 1e-9));
   return h;
 }
-const monEl = document.getElementById('mon'), capEl = document.getElementById('moncap');
+const monEl = document.getElementById('mon');
 function drawMonitor(B, focal){
   const hw = MON.w / 2, hh = MON.h / 2;
   const corners = [
-    { x: MON.x, y: MON.cy + hh, z: MON.cz + hw }, { x: MON.x, y: MON.cy + hh, z: MON.cz - hw },
-    { x: MON.x, y: MON.cy - hh, z: MON.cz - hw }, { x: MON.x, y: MON.cy - hh, z: MON.cz + hw }];
-  const pts = corners.map(p => project(p, B, focal));
-  if (pts.some(p => !p)){ monEl.style.display = 'none'; capEl.style.display = 'none'; return; }
-  const wpx = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-  if (wpx < 26){ monEl.style.display = 'none'; capEl.style.display = 'none'; return; }
-  const h = homography([[0, 0], [270, 0], [270, 480], [0, 480]], pts.map(p => [p.x, p.y]));
+    [MON.x, MON.cy + hh, MON.cz + hw], [MON.x, MON.cy + hh, MON.cz - hw],
+    [MON.x, MON.cy - hh, MON.cz - hw], [MON.x, MON.cy - hh, MON.cz + hw]];
+  const pts = corners.map(p => projectPt(p, B, focal));
+  if (pts.some(p => !p)){ monEl.style.display = 'none'; return; }
+  const wpx = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
+  if (wpx < 26){ monEl.style.display = 'none'; return; }
+  const h = homography([[0, 0], [270, 0], [270, 480], [0, 480]], pts.map(p => [p[0], p[1]]));
   monEl.style.display = 'block';
   monEl.style.transform = 'matrix3d(' + [h[0], h[3], 0, h[6], h[1], h[4], 0, h[7], 0, 0, 1, 0, h[2], h[5], 0, 1].join(',') + ')';
   monEl.style.pointerEvents = wpx > 70 ? 'auto' : 'none';
-  capEl.style.display = 'block';
-  capEl.style.left = (pts[3].x) + 'px'; capEl.style.top = (pts[3].y + 6) + 'px';
 }
-let lastTapMon = 0;
-monEl.addEventListener('pointerdown', e => {
-  e.stopPropagation();
-  const now = Date.now();
-  if (now - lastTapMon < 350){ window.open(SHOTS[shotIdx].link, '_blank'); lastTapMon = 0; }
-  else { lastTapMon = now; showShot(shotIdx + 1); }
-});
 
-// --- render loop ---
-const t0 = performance.now(); let lastT = t0;
+// ============ addons: one uploaded JSON, three kinds ============
+const msgEl = document.getElementById('msg');
+function say(t){ msgEl.textContent = t; }
+const SPAWNS = { mat: [0, .95, -2.4], floor: [0, 0, 1.0] };
+let asset = null;   // {name, parts, at:[x,y,z], yaw, baseY}
+const modeBtn = document.getElementById('mode'), vertEl = document.getElementById('vert');
+modeBtn.addEventListener('click', () => {
+  assetMode = !assetMode && !!asset;
+  modeBtn.textContent = assetMode ? '🕹 driving the addon' : '🚶 walking';
+  vertEl.style.display = assetMode ? 'flex' : 'none';
+});
+function openLayer(url){ document.getElementById('lframe').src = url; document.getElementById('layer').style.display = 'block'; }
+document.getElementById('lclose').addEventListener('click', () => {
+  document.getElementById('layer').style.display = 'none'; document.getElementById('lframe').src = 'about:blank';
+});
+const LONG_URL = /^https:\/\/quantos\.one\/ht_[0-9A-Za-z]+\/he_[0-9A-Za-z]+\/bo_[0-9A-Za-z]+\/fo_[0-9A-Za-z]+\/base\.html$/;
+function loadAddon(obj, fname){
+  if (!obj || typeof obj !== 'object'){ say('addon refused: ' + fname + ' is not an object'); return; }
+  const kind = obj.kind;
+  if (kind === 'game2d' || kind === 'site'){
+    if (typeof obj.url !== 'string' || !/^https:\/\//.test(obj.url)){ say('addon refused: ' + (obj.name || fname) + ' needs an https url'); return; }
+    say('addon opened: ' + (obj.name || fname) + ' (' + kind + ')');
+    openLayer(obj.url); return;
+  }
+  if (kind !== 'asset'){ say('addon refused: unknown kind "' + kind + '"'); return; }
+  if (!Array.isArray(obj.parts) || !obj.parts.length){ say('addon refused: asset has no parts'); return; }
+  for (const p of obj.parts){
+    if (!['box', 'panel', 'disc'].includes(p.shape) || !Array.isArray(p.at) || p.at.length !== 3 || !Array.isArray(p.size) || p.size.length !== 3 || typeof p.color !== 'string'){
+      say('addon refused: a part is malformed (shape/at/size/color)'); return;
+    }
+  }
+  const anchor = SPAWNS[obj.spawn] || SPAWNS.mat;
+  asset = { name: obj.name || fname, parts: obj.parts, at: anchor.slice(), baseY: anchor[1], yaw: 0 };
+  modeBtn.style.display = 'block';
+  say('addon loaded: ' + asset.name + ' — tap 🕹 to drive it');
+}
+document.getElementById('up').addEventListener('click', () => document.getElementById('upf').click());
+document.getElementById('upf').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { loadAddon(JSON.parse(String(r.result)), f.name); } catch (err) { say('addon refused: ' + f.name + ' is not valid JSON'); } };
+  r.readAsText(f); e.target.value = '';
+});
+function stepAsset(dt, now){
+  if (!asset) return;
+  if (assetMode){
+    const turn = 1.9, move = 1.2;
+    if (keys.left) asset.yaw += turn * dt;
+    if (keys.right) asset.yaw -= turn * dt;
+    const fx = -Math.sin(asset.yaw), fz = -Math.cos(asset.yaw);
+    if (keys.fwd){ asset.at[0] += fx * move * dt; asset.at[2] += fz * move * dt; }
+    if (keys.back){ asset.at[0] -= fx * move * dt; asset.at[2] -= fz * move * dt; }
+    if (keys.up) asset.at[1] += .8 * dt;
+    if (keys.down) asset.at[1] -= .8 * dt;
+    asset.at[0] = Math.max(-3.1, Math.min(3.1, asset.at[0]));
+    asset.at[2] = Math.max(-2.35, Math.min(2.35, asset.at[2]));
+    asset.at[1] = Math.max(asset.baseY, Math.min(2.45, asset.at[1]));
+  }
+}
+function shade(hex, f){
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, ((n >> 16) & 255) * f), g = Math.min(255, ((n >> 8) & 255) * f), b = Math.min(255, (n & 255) * f);
+  return 'rgb(' + (r|0) + ',' + (g|0) + ',' + (b|0) + ')';
+}
+function assetFaces(now){
+  if (!asset) return [];
+  const bob = assetMode ? 0 : Math.sin(now / 600) * .02;
+  const cy = Math.cos(asset.yaw), sy = Math.sin(asset.yaw);
+  const out = [];
+  const rot = (lx, lz, a) => [lx * Math.cos(a) - lz * Math.sin(a), lx * Math.sin(a) + lz * Math.cos(a)];
+  for (const p of asset.parts){
+    const spin = p.spin ? now / 90 : 0;
+    const la = (p.rot || 0) * Math.PI / 180 + spin;
+    const c = rot(p.at[0], p.at[2], asset.yaw);
+    const cx = asset.at[0] + c[0], cz = asset.at[2] + c[1], cyy = asset.at[1] + bob + p.at[1];
+    const w = p.size[0], h = p.size[1], d = p.size[2];
+    const total = asset.yaw + la;
+    const cs = Math.cos(total), sn = Math.sin(total);
+    const corner = (lx, ly, lz) => [cx + lx * cs - lz * sn, cyy + ly, cz + lx * sn + lz * cs];
+    if (p.shape === 'disc'){
+      const top = [], bot = [];
+      for (let i = 0; i < 8; i++){
+        const a = i / 8 * Math.PI * 2;
+        top.push(corner(Math.cos(a) * w / 2, h / 2, Math.sin(a) * w / 2));
+        bot.push(corner(Math.cos(a) * w / 2, -h / 2, Math.sin(a) * w / 2));
+      }
+      out.push({ pts: top, color: shade(p.color, 1.05) }, { pts: bot, color: shade(p.color, .6) });
+    } else {
+      const x0 = -w / 2, x1 = w / 2, y0 = -h / 2, y1 = h / 2, z0 = -d / 2, z1 = d / 2;
+      out.push({ pts: [corner(x0, y1, z0), corner(x1, y1, z0), corner(x1, y1, z1), corner(x0, y1, z1)], color: shade(p.color, 1.1) });
+      out.push({ pts: [corner(x0, y0, z1), corner(x0, y1, z1), corner(x1, y1, z1), corner(x1, y0, z1)], color: shade(p.color, .85) });
+      out.push({ pts: [corner(x1, y0, z0), corner(x1, y1, z0), corner(x0, y1, z0), corner(x0, y0, z0)], color: shade(p.color, .8) });
+      out.push({ pts: [corner(x1, y0, z1), corner(x1, y1, z1), corner(x1, y1, z0), corner(x1, y0, z0)], color: shade(p.color, .7) });
+      out.push({ pts: [corner(x0, y0, z0), corner(x0, y1, z0), corner(x0, y1, z1), corner(x0, y0, z1)], color: shade(p.color, .65) });
+    }
+  }
+  return out;
+}
+
+// ============ render loop ============
+let lastT = performance.now();
 function frame(now){
   resize();
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
-  step(dt);
-  if (now - shotTimer > 6000) showShot(shotIdx + 1);
-  const shown = Math.min(S.length, Math.floor(S.length * Math.min(1, (now - t0) / 1800)));
-  document.getElementById('n').textContent = shown < S.length ? ('streaming splats: ' + shown + ' / ' + S.length) : ('stream complete: ' + S.length + ' splats');
+  if (assetMode) stepAsset(dt, now); else stepWalk(dt);
   const B = basis(), focal = H * 1.05;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#0b0e13'; ctx.fillRect(0, 0, W, H);
-  const pts = [];
-  for (let i = 0; i < shown; i++){
-    const q = project(S[i], B, focal);
-    if (q) pts.push({ x: q.x, y: q.y, z: q.z, r: focal * S[i].s / q.z, p: S[i] });
+  ctx.fillStyle = '#14161a'; ctx.fillRect(0, 0, W, H);
+  const draw = [];
+  const all = FACES.concat(assetFaces(now));
+  for (const f of all){
+    const cam = f.pts.map(p => toCam(p, B));
+    if (cam.every(c => c[2] < NEAR)) continue;
+    const cl = clipPoly(cam);
+    if (cl.length < 3) continue;
+    const scr = cl.map(c => proj(c, focal));
+    const depth = cl.reduce((s, c) => s + c[2], 0) / cl.length;
+    draw.push({ scr, depth, color: f.color });
   }
-  pts.sort((a, b) => b.z - a.z);
-  for (const q of pts){
-    if (q.r < .4) continue;
-    const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r);
-    const col = 'rgba(' + (q.p.r|0) + ',' + (q.p.g|0) + ',' + (q.p.b|0) + ',';
-    g.addColorStop(0, col + (q.p.a * .85) + ')'); g.addColorStop(1, col + '0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.2832); ctx.fill();
+  draw.sort((a, b) => b.depth - a.depth);
+  for (const d of draw){
+    ctx.fillStyle = d.color; ctx.beginPath();
+    ctx.moveTo(d.scr[0][0], d.scr[0][1]);
+    for (let i = 1; i < d.scr.length; i++) ctx.lineTo(d.scr[i][0], d.scr[i][1]);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.lineCap = 'round';
+  for (const L of LINES){
+    const a = projectPt(L.a, B, focal), b = projectPt(L.b, B, focal);
+    if (!a || !b) continue;
+    ctx.strokeStyle = L.color; ctx.lineWidth = L.wdt;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+  for (const D of DOTS){
+    const a = projectPt(D.p, B, focal);
+    if (!a) continue;
+    ctx.fillStyle = D.color; ctx.beginPath(); ctx.arc(a[0], a[1], Math.max(.6, focal * D.r / a[2]), 0, 6.2832); ctx.fill();
+  }
+  for (const T of TEXTS){
+    const a = projectPt(T.p, B, focal);
+    if (!a) continue;
+    ctx.fillStyle = T.color; ctx.textAlign = 'center';
+    ctx.font = 'bold ' + Math.max(6, focal * T.size / a[2]) + 'px system-ui, sans-serif';
+    ctx.fillText(T.text, a[0], a[1]);
   }
   drawMonitor(B, focal);
   requestAnimationFrame(frame);

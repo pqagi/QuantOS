@@ -1,0 +1,21 @@
+{
+  "name": "Quadcopter",
+  "kind": "asset",
+  "spawn": "mat",
+  "controls": "pad",
+  "parts": [
+    {"shape": "box",   "at": [0, 0.07, 0],      "size": [0.16, 0.06, 0.16], "color": "#2ea8a8"},
+    {"shape": "box",   "at": [0, 0.015, 0],     "size": [0.12, 0.05, 0.07], "color": "#26262a"},
+    {"shape": "box",   "at": [0, 0.105, 0],     "size": [0.08, 0.015, 0.08], "color": "#20403a"},
+    {"shape": "panel", "at": [0, 0.07, 0],      "size": [0.36, 0.015, 0.05], "color": "#2ea8a8", "rot": 45},
+    {"shape": "panel", "at": [0, 0.07, 0],      "size": [0.36, 0.015, 0.05], "color": "#2ea8a8", "rot": -45},
+    {"shape": "box",   "at": [0.13, 0.08, 0.13],  "size": [0.05, 0.07, 0.05], "color": "#1f7a78"},
+    {"shape": "box",   "at": [-0.13, 0.08, 0.13], "size": [0.05, 0.07, 0.05], "color": "#1f7a78"},
+    {"shape": "box",   "at": [0.13, 0.08, -0.13], "size": [0.05, 0.07, 0.05], "color": "#1f7a78"},
+    {"shape": "box",   "at": [-0.13, 0.08, -0.13],"size": [0.05, 0.07, 0.05], "color": "#1f7a78"},
+    {"shape": "panel", "at": [0.13, 0.125, 0.13],  "size": [0.26, 0.006, 0.04], "color": "#d8dee2", "spin": true},
+    {"shape": "panel", "at": [-0.13, 0.125, 0.13], "size": [0.26, 0.006, 0.04], "color": "#d8dee2", "spin": true},
+    {"shape": "panel", "at": [0.13, 0.125, -0.13], "size": [0.26, 0.006, 0.04], "color": "#d8dee2", "spin": true},
+    {"shape": "panel", "at": [-0.13, 0.125, -0.13],"size": [0.26, 0.006, 0.04], "color": "#d8dee2", "spin": true}
+  ]
+}
