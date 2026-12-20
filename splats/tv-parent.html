@@ -82,16 +82,32 @@ function addObject(obj, fname){
   var wrap = document.createElement('div'); wrap.className = 'obj';
   var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = obj.name || fname;
   var row = document.createElement('div'); row.className = 'faces';
-  var faces = 0;
+  var valid = {}, faces = 0;
   FACES.forEach(function(f){
     var u = obj.urls[f[0]];
     if (typeof u !== 'string' || !u) return;
     if (!LONG_URL.test(u)) { stat.textContent = fname + ': ' + f[0] + ' is not a QuantOS long URL'; return; }
+    valid[f[0]] = u;
+  });
+  // Sketch first (TV-OBJECTS.md): the software face stays locked
+  // until both sketch faces exist. Sketches are drawn from the
+  // object's plan before the software is generated.
+  var locked = valid.software && !(valid.shot_portrait && valid.shot_landscape);
+  FACES.forEach(function(f){
+    var u = valid[f[0]];
+    if (!u) return;
+    if (f[0] === 'software' && locked) return;
     var b = document.createElement('button'); b.textContent = f[1];
     b.addEventListener('click', function(){ loadObjUrl(u); });
     row.appendChild(b); faces++;
   });
-  if (!faces) { stat.textContent = fname + ': no usable face URLs'; return false; }
+  if (locked) {
+    var lk = document.createElement('div');
+    lk.setAttribute('style', 'color:#9fb2c8;font-family:system-ui,sans-serif;font-size:12px;');
+    lk.textContent = '✏️ sketches first - software locked';
+    wrap.appendChild(lk);
+  }
+  if (!faces && !locked) { stat.textContent = fname + ': no usable face URLs'; return false; }
   wrap.appendChild(nm); wrap.appendChild(row);
   document.getElementById('objs').appendChild(wrap);
   return true;

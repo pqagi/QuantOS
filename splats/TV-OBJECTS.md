@@ -49,3 +49,33 @@ main address never changes and never grows: objects arrive as
 files, selection only overrides the stage source.
 
 An example object lives at tv-objects/bridge-run.json.
+
+## Sketch first
+
+The order of the three URLs is a rule, not a preference:
+
+1. The object's plan is written first (elements, positions, frame).
+2. URLs 1 and 3 - the sketches - are generated from the plan.
+   A sketch is hand-drawn in form: rough strokes on paper, drawn by
+   the shared generator (tv-objects/sketchgen.py) from the plan's
+   elements, at 8:16 and at 16:8. It is never a capture of the
+   finished software; it is the drawing the software is built from.
+3. Only then is URL 2 - the software - generated, implementing the
+   same plan.
+
+All three faces carry the same object id: a `qos-object` meta in
+the head segment (the sketches also carry it inside the drawing).
+The id is the coherence thread between plan, sketches and
+software.
+
+Enforcement is mechanical, at both ends:
+
+- The TV withholds the software face until both sketch faces are
+  present in the object: an object with software but no sketches
+  shows "sketches first - software locked" and cannot be played.
+- tv-objects/validate_tv_object.py checks a finished object:
+  sketches present, sketches drawn from a plan, one id across all
+  three faces. An object that fails is not an object.
+
+Any AI generating objects for the TV follows the same order:
+plan, sketches, software, validation, then the JSON file.

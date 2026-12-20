@@ -1,0 +1,24 @@
+{
+  "id": "bridge-run-1",
+  "name": "Bridge Run",
+  "frames": {
+    "8:16": [
+      {"label": "SCORE", "x": 62, "y": 4, "w": 32, "h": 6},
+      {"label": "rail", "x": 4, "y": 14, "w": 8, "h": 76},
+      {"label": "rail", "x": 88, "y": 14, "w": 8, "h": 76},
+      {"label": "bridge deck / road", "x": 14, "y": 14, "w": 72, "h": 76},
+      {"label": "police", "x": 30, "y": 24, "w": 18, "h": 10},
+      {"label": "coin", "kind": "coin", "x": 58, "y": 40, "w": 12, "h": 7},
+      {"label": "red car (you)", "x": 40, "y": 66, "w": 20, "h": 12}
+    ],
+    "16:8": [
+      {"label": "SCORE", "x": 80, "y": 6, "w": 16, "h": 10},
+      {"label": "rail", "x": 3, "y": 16, "w": 94, "h": 7},
+      {"label": "bridge deck / road", "x": 3, "y": 25, "w": 94, "h": 52},
+      {"label": "rail", "x": 3, "y": 79, "w": 94, "h": 7},
+      {"label": "police", "x": 58, "y": 34, "w": 10, "h": 16},
+      {"label": "coin", "kind": "coin", "x": 40, "y": 38, "w": 6, "h": 12},
+      {"label": "red car (you)", "x": 14, "y": 40, "w": 11, "h": 18}
+    ]
+  }
+}
