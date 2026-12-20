@@ -7,13 +7,22 @@
   html, body { margin: 0; height: 100%; background: #0b0e13; }
   #stage { position: fixed; inset: 0; border: 0; width: 100%; height: 100%; }
   #pick { position: fixed; inset: 0; z-index: 50; background: rgba(5,8,12,.92);
-          display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+          display: none; flex-direction: column; align-items: center; justify-content: flex-start; gap: 14px;
+          overflow-y: auto; padding: 28px 0 20px; }
   #pick.open { display: flex; }
   #pick .head { color: #e8ecf1; font-family: system-ui, sans-serif; font-size: 17px; margin-bottom: 6px; }
   #pick button.game { width: 78vw; max-width: 340px; padding: 18px 14px; font-size: 19px;
           background: #1b2635; color: #e8ecf1; border: 1px solid #3a4a5f; border-radius: 12px; }
   #pick button.room { background: none; border: 0; color: #9fb2c8; font-size: 15px; margin-top: 8px; }
   #pick .hint { color: #5f7189; font-family: system-ui, sans-serif; font-size: 12px; margin-top: 10px; }
+  #pick .up { background: #14202f; border: 1px dashed #3a4a5f; }
+  #objs { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+  .obj { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 78vw; max-width: 340px; }
+  .obj .name { color: #e8ecf1; font-family: system-ui, sans-serif; font-size: 15px; }
+  .obj .faces { display: flex; gap: 8px; }
+  .obj .faces button { flex: 1; padding: 11px 6px; font-size: 14px; background: #1b2635; color: #e8ecf1;
+          border: 1px solid #3a4a5f; border-radius: 10px; }
+  #upstat { color: #9fb2c8; font-family: system-ui, sans-serif; font-size: 12px; min-height: 14px; }
 </style>
 </head>
 <body>
@@ -23,6 +32,10 @@
   <button class="game" onclick="pick('gate')">🚪 The Gate</button>
   <button class="game" onclick="pick('bridge')">🌉 Bridge Run 🚗</button>
   <button class="room" onclick="pick('room')">⟲ back to the room</button>
+  <label class="game up" for="up" style="text-align:center;cursor:pointer;">⬆ upload object JSON</label>
+  <input id="up" type="file" accept=".json,application/json" multiple style="display:none;">
+  <div id="upstat"></div>
+  <div id="objs"></div>
   <div class="hint">double tap anywhere to reopen this overlay</div>
 </div>
 <script>
@@ -55,6 +68,50 @@ function wire(){
 }
 stage.addEventListener('load', wire);
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') pop(); });
+// TV objects (see TV-OBJECTS.md in this repo): one JSON file per
+// object, carrying three QuantOS long URLs - shot_portrait (8:16),
+// software, shot_landscape (16:8). Uploading files adds them to this
+// overlay; picking a face loads that URL into the stage. The main
+// address never changes.
+var LONG_URL = /^https:\/\/quantos\.one\/ht_[0-9A-Za-z]+\/he_[0-9A-Za-z]+\/bo_[0-9A-Za-z]+\/fo_[0-9A-Za-z]+\/base\.html$/;
+var FACES = [['shot_portrait', '🖼 8:16'], ['software', '▶ software'], ['shot_landscape', '🖼 16:8']];
+function loadObjUrl(u){ stage.src = u; pickEl.classList.remove('open'); }
+function addObject(obj, fname){
+  var stat = document.getElementById('upstat');
+  if (!obj || typeof obj !== 'object' || !obj.urls) { stat.textContent = fname + ': not a TV object (no urls)'; return false; }
+  var wrap = document.createElement('div'); wrap.className = 'obj';
+  var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = obj.name || fname;
+  var row = document.createElement('div'); row.className = 'faces';
+  var faces = 0;
+  FACES.forEach(function(f){
+    var u = obj.urls[f[0]];
+    if (typeof u !== 'string' || !u) return;
+    if (!LONG_URL.test(u)) { stat.textContent = fname + ': ' + f[0] + ' is not a QuantOS long URL'; return; }
+    var b = document.createElement('button'); b.textContent = f[1];
+    b.addEventListener('click', function(){ loadObjUrl(u); });
+    row.appendChild(b); faces++;
+  });
+  if (!faces) { stat.textContent = fname + ': no usable face URLs'; return false; }
+  wrap.appendChild(nm); wrap.appendChild(row);
+  document.getElementById('objs').appendChild(wrap);
+  return true;
+}
+document.getElementById('up').addEventListener('change', function(e){
+  var files = Array.prototype.slice.call(e.target.files || []);
+  var stat = document.getElementById('upstat');
+  var added = 0, read = 0;
+  files.forEach(function(file){
+    var r = new FileReader();
+    r.onload = function(){
+      read++;
+      try { if (addObject(JSON.parse(String(r.result)), file.name)) added++; }
+      catch (err) { stat.textContent = file.name + ': not valid JSON'; }
+      if (read === files.length && added) stat.textContent = added + ' object(s) added';
+    };
+    r.readAsText(file);
+  });
+  e.target.value = '';
+});
 var h = location.hash;
 if (h === '#gate' || h === '#bridge') stage.src = SRC[h.slice(1)];
 if (h === '#pick') stage.addEventListener('load', function once(){ pop(); stage.removeEventListener('load', once); });
