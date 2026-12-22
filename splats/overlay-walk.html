@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🕹️ overlay walk — the garage</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+#f{position:fixed;inset:0;width:100%;height:100%;border:0}
+#ov{position:fixed;inset:0;touch-action:none;background:transparent}
+#ov.pass{pointer-events:none}
+#hint{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);font:12px system-ui,sans-serif;color:#e8ecf1;background:rgba(5,8,12,.55);padding:4px 10px;border-radius:8px;pointer-events:none;white-space:nowrap}
+</style></head><body>
+<iframe id="f" src="garage-splat.html"></iframe>
+<div id="ov"></div>
+<div id="hint">long-hold + drag to walk · double-tap to tap inside</div>
+<script>
+"use strict";
+// ============ one invisible button over the iframe ============
+// The overlay lives in the main page; the room lives in the iframe
+// and is NOT modified. The channel between them: the overlay holds
+// and releases the iframe's own movement keys (its keydown/keyup
+// listeners), so the iframe only ever hears its native inputs.
+// Gestures:
+//   long-hold + drag  -> walk: drag up = forward, down = back,
+//                        left / right = turn (dominant axis wins)
+//   short tap         -> the overlay drops for 600 ms, so a second
+//                        tap lands on the iframe (or on the iframe
+//                        within the iframe) instead of the overlay
+const f = document.getElementById('f'), ov = document.getElementById('ov');
+function key(code, down){
+  const w = f.contentWindow; if (!w) return;
+  w.dispatchEvent(new w.KeyboardEvent(down ? 'keydown' : 'keyup', { code: code }));
+}
+let held = null;
+function setHeld(code){
+  if (held === code) return;
+  if (held) key(held, false);
+  held = code;
+  if (held) key(held, true);
+}
+const HOLD_MS = 250, TAP_MS = 250, PASS_MS = 600, DEAD = 24;
+let t0 = 0, sx = 0, sy = 0, walking = false, tid = 0;
+ov.addEventListener('pointerdown', e => {
+  ov.setPointerCapture(e.pointerId);
+  t0 = performance.now(); sx = e.clientX; sy = e.clientY; walking = false;
+  clearTimeout(tid);
+  tid = setTimeout(() => { walking = true; }, HOLD_MS);
+});
+ov.addEventListener('pointermove', e => {
+  if (!t0 || !walking) return;
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.hypot(dx, dy) < DEAD){ setHeld(null); return; }
+  if (Math.abs(dy) >= Math.abs(dx)) setHeld(dy < 0 ? 'KeyW' : 'KeyS');
+  else setHeld(dx < 0 ? 'KeyA' : 'KeyD');
+});
+function endGesture(){
+  if (!t0) return;
+  const dt = performance.now() - t0; t0 = 0;
+  clearTimeout(tid);
+  if (walking){ walking = false; setHeld(null); return; }
+  if (dt <= TAP_MS){
+    ov.classList.add('pass');
+    setTimeout(() => ov.classList.remove('pass'), PASS_MS);
+  }
+}
+ov.addEventListener('pointerup', endGesture);
+ov.addEventListener('pointercancel', endGesture);
+</script>
+</body></html>
