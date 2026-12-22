@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;background:#14161a;color:#e8ecf1;font-family:syst
 #layer button{position:absolute;right:10px;top:10px;z-index:61;padding:10px 14px;border-radius:10px;border:1px solid #3a4a5f;background:rgba(27,38,53,.9);color:#e8ecf1;font-size:15px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hud">the garage · the video's workshop, solid surfaces · floor-walk only<br>drag to look · pinch to zoom · pad or WASD to walk · monitor (west wall): face it square-on (85–95°) to tap a cell<br><span id="msg"></span></div>
+<div id="hud">the garage · the video's workshop, solid surfaces · floor-walk only<br>drag to look · pad or WASD to walk · monitor (west wall): face it square-on (85–95°) to tap a cell<br><span id="msg"></span></div>
 <button id="up">⬆ addon</button>
 <input id="upf" type="file" accept=".json,application/json" style="display:none">
 <div id="mon"><div id="grid"></div></div>
@@ -184,22 +184,11 @@ const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'fwd', ArrowDo
 window.addEventListener('keydown', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = true; });
 window.addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 let dragging = false, px = 0, py = 0;
-let zoom = 1, pinchD = 0;
-const pointers = new Map();
-function pinchDist(){ const p = [...pointers.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
-cv.addEventListener('pointerdown', e => { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId);
-  if (pointers.size === 2){ dragging = false; pinchD = pinchDist(); }
-  else { dragging = true; px = e.clientX; py = e.clientY; } });
-cv.addEventListener('pointermove', e => { if (!pointers.has(e.pointerId)) return;
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2){ const d = pinchDist(); if (pinchD > 0) zoom = Math.max(.55, Math.min(2.6, zoom * d / pinchD)); pinchD = d; return; }
-  if (!dragging) return;
+cv.addEventListener('pointerdown', e => { dragging = true; px = e.clientX; py = e.clientY; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!dragging) return;
   head -= (e.clientX - px) * .005; pitch = Math.max(-.3, Math.min(.3, pitch + (e.clientY - py) * .003));
   px = e.clientX; py = e.clientY; });
-function endPointer(e){ pointers.delete(e.pointerId); if (pointers.size < 2) pinchD = 0; dragging = false; }
-cv.addEventListener('pointerup', endPointer);
-cv.addEventListener('pointercancel', endPointer);
-cv.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(.55, Math.min(2.6, zoom * (e.deltaY < 0 ? 1.08 : .92))); }, { passive: false });
+cv.addEventListener('pointerup', () => dragging = false);
 function stepWalk(dt){
   const turn = 1.9, walk = 1.7;
   if (keys.left) head += turn * dt;
@@ -390,7 +379,7 @@ function frame(now){
   resize();
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
   if (assetMode) stepAsset(dt, now); else stepWalk(dt);
-  const B = basis(), focal = H * 1.05 * zoom;
+  const B = basis(), focal = H * 1.05;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#14161a'; ctx.fillRect(0, 0, W, H);
   const draw = [];
