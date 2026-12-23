@@ -141,3 +141,22 @@ schema the composer changes shape:
   the same composed object.
 - No field is treated specially by name. If a field's value should not
   appear in the page, it does not belong in the object.
+
+## 8. File type at the ht level
+
+The same URL can return two file types. The adapter decodes the `ht`
+segment first and inspects its field values:
+
+- If any `ht` field value contains the attribute text
+  `data-qos="blob"`, the request is answered as a **feed**:
+  `Content-Type: application/json`, a JSON envelope carrying the four
+  segment texts exactly as they arrived in the URL, still
+  base62-encoded, with no page assembly. A consumer (for example a
+  userscript) decodes the fields itself and streams them where it
+  needs them.
+- Otherwise the page is assembled as in §6 and returned as
+  `Content-Type: text/html`.
+
+The marker is ordinary attribute text inside `ht`; no field name is
+special, the check is on the value. The adapter source is in
+`adapter/adapter.go` (`blobMode`, `serveFeed`).
