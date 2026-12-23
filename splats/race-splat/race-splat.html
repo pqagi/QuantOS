@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Race splat — topology + theme</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0e13}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+/* The theme frame sits above the topology frame and lets every pointer event
+   through, so drag, pinch and buttons reach the topology unchanged. */
+#theme{pointer-events:none;background:transparent}
+</style></head><body>
+<!-- Topology: the street splat loaded by the pq room splat viewer. -->
+<iframe id="topology" src="topology/street-topology.html" title="topology — street splat"></iframe>
+<!-- Theme: social media channel manager overlays. Swap this src to change theme
+     without touching the topology. -->
+<iframe id="theme" src="theme/channel-manager-theme.html" title="theme — social media channel manager"></iframe>
+</body></html>
